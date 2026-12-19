@@ -42,7 +42,7 @@ Bu makinede bir kez paketle:
 .\scripts\package.ps1
 ```
 
-Çıkan dosya: `dist\MouseCross-Setup.exe`. USB yok: `v0.4.25` gibi bir etiket push’la, Actions Setup’ı [Releases](https://github.com/Arda07k/mousecross/releases/latest) altına koyar. Her iki PC’de Ayarlar → Hakkında → **Güncelleme sayfasını aç** (veya tepsi **Güncelleme…**), `MouseCross-Setup.exe` indir, çift tık, UAC. Secret durur. Uygulama exe’yi kendi indirmez.
+Çıkan dosya: `dist\MouseCross-Setup.exe`. USB yok: Ayarlar → Hakkında → **Güncelle ve kur** (veya tepsi), GitHub’dan Setup iner, UAC ile kurulur. Secret durur.
 
 Sürüm **0.3.3+** Visual C++ Redistributable istemez (CRT exe içine gömülür). Daha eski Setup `VCRUNTIME140.dll` hatası verirse ya yeni Setup'ı kullan ya da o PC'ye [VC++ x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) kur.
 

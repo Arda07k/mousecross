@@ -1,5 +1,9 @@
 //! Compact pairing invites so two machines share secret + address without typos.
 //! Format: `MC1.` + url-safe base64 of JSON.
+//! Same-LAN alternative: an 8-digit PIN (UDP 24901), never a protocol bump.
+
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -7,6 +11,16 @@ use serde::{Deserialize, Serialize};
 use crate::config::{local_ip, Config, Edge, PeerConfig};
 
 const PREFIX: &str = "MC1.";
+const PIN_LEN: usize = 8;
+const PIN_TTL: Duration = Duration::from_secs(120);
+
+struct PinOffer {
+    pin: String,
+    edge: Edge,
+    until: Instant,
+}
+
+static PIN_OFFER: Mutex<Option<PinOffer>> = Mutex::new(None);
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Invite {
@@ -77,6 +91,57 @@ pub fn apply_invite(cfg: &mut Config, inv: Invite) -> Result<()> {
     }
     cfg.validate()?;
     Ok(())
+}
+
+pub fn looks_like_pin(code: &str) -> bool {
+    let d = digits_only(code);
+    d.len() == 6 || d.len() == PIN_LEN
+}
+
+pub fn digits_only(code: &str) -> String {
+    code.chars().filter(|c| c.is_ascii_digit()).collect()
+}
+
+/// New 8-digit PIN the other PC types on the same LAN. Replaces any previous offer.
+pub fn offer_pin(edge: Edge) -> String {
+    let n: u32 = rand::random::<u32>() % 100_000_000;
+    let pin = format!("{n:08}");
+    let offer = PinOffer {
+        pin: pin.clone(),
+        edge,
+        until: Instant::now() + PIN_TTL,
+    };
+    *PIN_OFFER.lock().unwrap_or_else(|e| e.into_inner()) = Some(offer);
+    pin
+}
+
+/// If `pin` matches the live offer, consume it and return the host edge.
+pub fn take_offer(pin: &str) -> Option<Edge> {
+    let got = digits_only(pin);
+    if got.len() != PIN_LEN && got.len() != 6 {
+        return None;
+    }
+    let mut g = PIN_OFFER.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(offer) = g.as_ref() else { return None };
+    if Instant::now() > offer.until {
+        *g = None;
+        return None;
+    }
+    if offer.pin != got {
+        return None;
+    }
+    let edge = offer.edge;
+    *g = None;
+    Some(edge)
+}
+
+pub fn format_pin(pin: &str) -> String {
+    let d = digits_only(pin);
+    if d.len() == PIN_LEN {
+        format!("{} {}", &d[..4], &d[4..])
+    } else {
+        d
+    }
 }
 
 fn b64url_encode(data: &[u8]) -> String {
@@ -171,5 +236,21 @@ mod tests {
         assert_eq!(cfg.peers[0].name, "there");
         assert_eq!(cfg.peers[0].edge, Edge::Left);
         assert_eq!(cfg.peers[0].sensitivity, 1.0);
+    }
+
+    #[test]
+    fn pin_offer_matches_once() {
+        let pin = offer_pin(Edge::Left);
+        assert_eq!(pin.len(), 8);
+        assert_eq!(format_pin(&pin).chars().filter(|c| c.is_ascii_digit()).count(), 8);
+        assert!(looks_like_pin(&format!("{} {}", &pin[..4], &pin[4..])));
+        assert_eq!(take_offer(&pin), Some(Edge::Left));
+        assert_eq!(take_offer(&pin), None);
+    }
+
+    #[test]
+    fn pin_wrong_rejected() {
+        let _ = offer_pin(Edge::Right);
+        assert_eq!(take_offer("00000000"), None);
     }
 }

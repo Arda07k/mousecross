@@ -25,6 +25,7 @@ static CMD: OnceLock<std::sync::mpsc::Sender<LanCmd>> = OnceLock::new();
 static DPI_CACHE: AtomicU64 = AtomicU64::new(0);
 static FW_OK: AtomicBool = AtomicBool::new(false);
 static NONCE: AtomicU64 = AtomicU64::new(1);
+static EXPECT_PIN_REPLY: AtomicBool = AtomicBool::new(false);
 
 struct Store {
     found: Vec<(Found, Instant)>,
@@ -43,10 +44,12 @@ pub struct Found {
 
 pub enum LanCmd {
     Join { to: SocketAddr, invite: String },
+    PinJoin { pin: String },
 }
 
 pub enum LanNote {
     Invite(Invite),
+    PinReply { inv: Invite, from: SocketAddr },
 }
 
 fn store() -> &'static Mutex<Store> {
@@ -113,6 +116,13 @@ pub fn request_join(to: SocketAddr, invite: String) {
     }
 }
 
+pub fn request_pin_join(pin: String) {
+    EXPECT_PIN_REPLY.store(true, Ordering::SeqCst);
+    if let Some(tx) = CMD.get() {
+        let _ = tx.send(LanCmd::PinJoin { pin });
+    }
+}
+
 pub fn spawn(cfg_rx: watch::Receiver<std::sync::Arc<Config>>, notes: UnboundedSender<LanNote>) {
     let (tx, rx) = std::sync::mpsc::channel();
     let _ = CMD.set(tx);
@@ -154,9 +164,13 @@ fn run(
     FW_OK.store(firewall_phone_open(), Ordering::Relaxed);
     loop {
         while let Ok(cmd) = rx.try_recv() {
-            let LanCmd::Join { to, invite } = cmd;
-            let msg = format!("MCXJ\t{invite}");
-            let _ = sock.send_to(msg.as_bytes(), to);
+            match cmd {
+                LanCmd::Join { to, invite } => {
+                    let msg = format!("MCXJ\t{invite}");
+                    let _ = sock.send_to(msg.as_bytes(), to);
+                }
+                LanCmd::PinJoin { pin } => send_pin_join(&sock, &pin),
+            }
         }
         let cfg = cfg_rx.borrow().clone();
         if last_beacon.elapsed() >= Duration::from_secs(2) {
@@ -222,6 +236,21 @@ fn drop_send(sock: &UdpSocket, bytes: &[u8], to: SocketAddr) {
     let _ = sock.send_to(bytes, to);
 }
 
+fn send_pin_join(sock: &UdpSocket, pin: &str) {
+    let msg = format!("MCXN\t{pin}");
+    let bytes = msg.as_bytes();
+    let _ = sock.send_to(bytes, (Ipv4Addr::BROADCAST, PORT));
+    for nic in config::home_lan() {
+        let IpAddr::V4(ip) = nic.ip else { continue };
+        let oct = ip.octets();
+        let bcast = Ipv4Addr::new(oct[0], oct[1], oct[2], 255);
+        let _ = sock.send_to(bytes, (bcast, PORT));
+    }
+    for f in discovered() {
+        drop_send(sock, bytes, SocketAddr::new(f.ip, PORT));
+    }
+}
+
 fn handle(buf: &[u8], from: SocketAddr, cfg: &Config, sock: &UdpSocket, notes: &UnboundedSender<LanNote>) {
     let Ok(text) = std::str::from_utf8(buf) else { return };
     let text = text.trim();
@@ -269,6 +298,17 @@ fn handle(buf: &[u8], from: SocketAddr, cfg: &Config, sock: &UdpSocket, notes: &
                 g.rtt.insert(name, ms);
             }
         }
+        "MCXN" => {
+            if !config::is_lan_ip(from.ip()) {
+                return;
+            }
+            let pin = parts.next().unwrap_or("");
+            let Some(edge) = crate::pairing::take_offer(pin) else { return };
+            if let Ok(code) = crate::pairing::make_invite(cfg, edge).and_then(|i| i.encode()) {
+                let msg = format!("MCXK\t{code}");
+                drop_send(sock, msg.as_bytes(), SocketAddr::new(from.ip(), PORT));
+            }
+        }
         "MCXJ" | "MCXK" => {
             if !config::is_lan_ip(from.ip()) {
                 return;
@@ -283,8 +323,12 @@ fn handle(buf: &[u8], from: SocketAddr, cfg: &Config, sock: &UdpSocket, notes: &
                     let msg = format!("MCXK\t{reply}");
                     drop_send(sock, msg.as_bytes(), SocketAddr::new(from.ip(), PORT));
                 }
+                let _ = notes.send(LanNote::Invite(inv));
+            } else if EXPECT_PIN_REPLY.swap(false, Ordering::SeqCst) {
+                let _ = notes.send(LanNote::PinReply { inv, from });
+            } else {
+                let _ = notes.send(LanNote::Invite(inv));
             }
-            let _ = notes.send(LanNote::Invite(inv));
         }
         _ => {}
     }

@@ -207,8 +207,10 @@ pub async fn run(cfg: Config, config_path: PathBuf, elevated: bool, open_setting
                 info!("shutting down");
                 break Ok(Exit::Quit);
             }
-            note = lan_rx.recv() => if let Some(crate::lan::LanNote::Invite(inv)) = note {
-                co.apply_remote_invite(inv);
+            note = lan_rx.recv() => match note {
+                Some(crate::lan::LanNote::Invite(inv)) => co.apply_remote_invite(inv),
+                Some(crate::lan::LanNote::PinReply { inv, from }) => co.apply_pin_reply(inv, from),
+                None => {}
             },
             _ = tick.tick() => {
                 co.on_tick();
@@ -350,6 +352,7 @@ impl Coordinator {
                 }),
                 events: self.events.iter().cloned().collect(),
                 update_url: crate::update::RELEASES_URL.into(),
+                update_status: crate::update::status(),
             });
         }
     }
@@ -1012,7 +1015,7 @@ impl Coordinator {
                 self.publish();
             }
             TrayEvent::OpenLogs => self.open_logs(),
-            TrayEvent::OpenUpdate => crate::update::open_page(),
+            TrayEvent::OpenUpdate => crate::update::start_install(),
             TrayEvent::Quit => return Some(Exit::Quit),
         }
         None
@@ -1042,7 +1045,7 @@ impl Coordinator {
             UiEvent::Quit => return Some(Exit::Quit),
             UiEvent::Unstick => self.unstick_now(),
             UiEvent::OpenLogs => self.open_logs(),
-            UiEvent::OpenUpdate => crate::update::open_page(),
+            UiEvent::OpenUpdate => crate::update::start_install(),
             UiEvent::TestSound => crate::sound::play_switch(),
             UiEvent::TestGlow => self.preview_glow(),
             UiEvent::CancelXfer => {
@@ -1197,6 +1200,19 @@ impl Coordinator {
         self.cfg = Arc::new(cfg);
         let _ = self.cfg_tx.send(self.cfg.clone());
         self.note(format!("ağdan eşleşildi: {who}"));
+        self.publish();
+    }
+
+    fn apply_pin_reply(&mut self, inv: crate::pairing::Invite, from: std::net::SocketAddr) {
+        self.apply_remote_invite(inv);
+        let edge = [Edge::Right, Edge::Left, Edge::Top, Edge::Bottom]
+            .into_iter()
+            .find(|e| !self.cfg.peers.iter().any(|p| p.edge == *e))
+            .unwrap_or(Edge::Right);
+        match crate::pairing::make_invite(&self.cfg, edge).and_then(|i| i.encode()) {
+            Ok(code) => crate::lan::request_join(from, code),
+            Err(e) => self.note(format!("PIN yanıtı gönderilemedi: {e:#}")),
+        }
         self.publish();
     }
 

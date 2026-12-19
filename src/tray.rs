@@ -107,7 +107,7 @@ pub fn init_on_ui_thread(hwnd: HWND, init: TrayInit) -> Result<()> {
     menu.append(&MenuItem::with_id(ID_PHONE, "Panoyu iPhone'a gönder", true, None))?;
     menu.append(&PredefinedMenuItem::separator())?;
     menu.append(&MenuItem::with_id(ID_LOGS, "Günlük klasörü", true, None))?;
-    menu.append(&MenuItem::with_id(ID_UPDATE, "Güncelleme…", true, None))?;
+    menu.append(&MenuItem::with_id(ID_UPDATE, "Güncelle ve kur…", true, None))?;
     menu.append(&MenuItem::with_id(ID_QUIT, "Çıkış", true, None))?;
 
     MenuEvent::set_event_handler(Some(|ev: MenuEvent| {

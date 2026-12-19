@@ -87,6 +87,7 @@ pub struct Snapshot {
     pub transfer: Option<TransferView>,
     pub events: Vec<String>,
     pub update_url: String,
+    pub update_status: String,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -248,7 +249,7 @@ async fn action(State(s): State<Arc<UiShared>>, Json(req): Json<ActionRequest>) 
         "quit" => UiEvent::Quit,
         "unstick" => UiEvent::Unstick,
         "open-logs" => UiEvent::OpenLogs,
-        "open-update" => UiEvent::OpenUpdate,
+        "open-update" | "install-update" => UiEvent::OpenUpdate,
         "test-sound" => UiEvent::TestSound,
         "test-glow" => UiEvent::TestGlow,
         "cancel-xfer" => UiEvent::CancelXfer,
@@ -265,6 +266,8 @@ async fn action(State(s): State<Arc<UiShared>>, Json(req): Json<ActionRequest>) 
 #[derive(Deserialize)]
 struct InviteRequest {
     edge: Edge,
+    #[serde(default)]
+    short: bool,
 }
 
 #[derive(Serialize)]
@@ -282,6 +285,10 @@ async fn invite(State(s): State<Arc<UiShared>>, Json(req): Json<InviteRequest>) 
             Json(InviteResponse { ok: false, code: None, error: Some("config yok".into()) }),
         );
     };
+    if req.short {
+        let pin = pairing::offer_pin(req.edge);
+        return (StatusCode::OK, Json(InviteResponse { ok: true, code: Some(pin), error: None }));
+    }
     match pairing::make_invite(&cfg, req.edge).and_then(|inv| inv.encode().map(|code| (inv, code))) {
         Ok((_inv, code)) => (StatusCode::OK, Json(InviteResponse { ok: true, code: Some(code), error: None })),
         Err(e) => (
@@ -305,6 +312,11 @@ async fn pair(State(s): State<Arc<UiShared>>, Json(req): Json<PairRequest>) -> i
         )
             .into_response();
     };
+    if pairing::looks_like_pin(&req.code) {
+        crate::lan::request_pin_join(pairing::digits_only(&req.code));
+        return (StatusCode::OK, Json(SaveResponse { ok: true, restart_required: false, error: None }))
+            .into_response();
+    }
     let inv = match Invite::decode(&req.code) {
         Ok(v) => v,
         Err(e) => {
