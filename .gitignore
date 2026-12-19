@@ -1,0 +1,11 @@
+/target
+/dist
+*.log
+.idea
+.vscode
+*.pdb
+/config.toml
+.env
+.env.*
+/analysis-report
+yap.txt

@@ -1,0 +1,70 @@
+[package]
+name = "mousecross"
+version = "0.4.25"
+edition = "2021"
+description = "Low-latency mouse & keyboard sharing between Windows machines"
+license = "MIT"
+build = "build.rs"
+
+[features]
+default = ["admin"]
+# Embeds a requireAdministrator manifest so injected input reaches elevated windows.
+# Build with `--no-default-features` to run from a non-elevated terminal while developing.
+admin = []
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+postcard = { version = "1", features = ["use-std"] }
+toml = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "io-util", "signal", "fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+chacha20poly1305 = "0.11"
+hkdf = "0.13"
+sha2 = "0.11"
+rand = "0.10"
+tray-icon = "0.25"
+axum = { version = "0.8", features = ["multipart"] }
+futures-util = "0.3"
+qrcode = "0.14"
+wry = { version = "0.57", default-features = false, features = ["os-webview"] }
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+    "Win32_Devices_Display",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_System_Console",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_SystemInformation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_Security",
+] }
+
+[build-dependencies]
+embed-manifest = "1.4"
+resvg = "0.48"
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

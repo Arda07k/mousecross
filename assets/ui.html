@@ -1,0 +1,1611 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#09090b">
+<title>MouseCross</title>
+<style>
+  :root{
+    --background:oklch(0.145 0 0);
+    --foreground:oklch(0.985 0 0);
+    --card:oklch(0.205 0 0);
+    --card-fg:oklch(0.985 0 0);
+    --popover:oklch(0.205 0 0);
+    --popover-fg:oklch(0.985 0 0);
+    --primary:oklch(0.922 0 0);
+    --primary-fg:oklch(0.205 0 0);
+    --secondary:oklch(0.269 0 0);
+    --secondary-fg:oklch(0.985 0 0);
+    --muted:oklch(0.269 0 0);
+    --muted-fg:oklch(0.708 0 0);
+    --accent:oklch(0.269 0 0);
+    --accent-fg:oklch(0.985 0 0);
+    --destructive:oklch(0.704 0.191 22.216);
+    --destructive-fg:oklch(0.985 0 0);
+    --border:oklch(1 0 0 / 10%);
+    --input:oklch(1 0 0 / 15%);
+    --ring:oklch(0.556 0 0);
+    --ok:oklch(0.72 0.17 152);
+    --ok-fg:oklch(0.85 0.12 152);
+    --warn:oklch(0.8 0.14 85);
+    --warn-fg:oklch(0.9 0.08 85);
+    --err:oklch(0.704 0.191 22.216);
+    --err-fg:oklch(0.85 0.08 22);
+    --sidebar:oklch(0.185 0 0);
+    --sidebar-fg:oklch(0.985 0 0);
+    --sidebar-border:oklch(1 0 0 / 10%);
+    --sidebar-accent:oklch(0.269 0 0);
+    --sidebar-accent-fg:oklch(0.985 0 0);
+    --radius:.625rem;
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--background);color:var(--foreground);
+    font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI Variable","Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  ::selection{background:oklch(0.922 0 0 / 18%)}
+  a{color:inherit;text-decoration:none}
+  button,input,select,textarea{font:inherit;color:inherit}
+  :focus{outline:none}
+  :focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes bar{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes live{0%{box-shadow:0 0 0 0 oklch(0.72 0.17 152 / .55)}70%{box-shadow:0 0 0 6px oklch(0.72 0.17 152 / 0)}100%{box-shadow:0 0 0 0 oklch(0.72 0.17 152 / 0)}}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  .app{display:flex;min-height:100%}
+  .sidebar{
+    position:fixed;inset:0 auto 0 0;width:16rem;z-index:40;
+    display:flex;flex-direction:column;background:var(--sidebar);color:var(--sidebar-fg);
+    border-right:1px solid var(--sidebar-border);
+  }
+  .brand{display:flex;align-items:center;gap:.75rem;height:3.5rem;padding:0 1rem;border-bottom:1px solid var(--sidebar-border)}
+  .brand svg{width:1.75rem;height:1.75rem;border-radius:calc(var(--radius) - 2px);flex:none;box-shadow:0 0 0 1px var(--border)}
+  .brand .t{font-weight:600;font-size:.875rem;letter-spacing:-.02em}
+  .brand .s{font-size:.75rem;color:var(--muted-fg);margin-top:1px}
+  .nav{flex:1;padding:.5rem;overflow:auto}
+  .nav-label{padding:.85rem .7rem .35rem;font-size:.75rem;font-weight:500;color:var(--muted-fg)}
+  .nav a{
+    display:flex;align-items:center;gap:.6rem;border-radius:calc(var(--radius) - 2px);
+    padding:.5rem .7rem;margin-bottom:2px;color:var(--muted-fg);font-size:.8125rem;font-weight:500;
+    transition:background .15s var(--ease),color .15s var(--ease);
+  }
+  .nav a svg{width:1rem;height:1rem;opacity:.8;flex:none}
+  .nav a:hover{background:var(--sidebar-accent);color:var(--sidebar-accent-fg)}
+  .nav a.on{background:var(--sidebar-accent);color:var(--sidebar-accent-fg)}
+  .nav a:focus-visible{box-shadow:inset 0 0 0 1px var(--ring)}
+  .side-foot{padding:.85rem 1rem;border-top:1px solid var(--sidebar-border);font-size:.75rem;color:var(--muted-fg)}
+  .shell{margin-left:16rem;flex:1;min-width:0;display:flex;flex-direction:column;min-height:100%}
+  .topbar{
+    position:sticky;top:0;z-index:20;min-height:3.5rem;display:flex;align-items:center;gap:.75rem;
+    padding:.5rem 1.5rem;border-bottom:1px solid var(--border);
+    background:color-mix(in oklch, var(--background) 82%, transparent);backdrop-filter:blur(12px);
+  }
+  .menu-btn{display:none;width:2rem;height:2rem;border:1px solid var(--border);border-radius:var(--radius);background:transparent;color:var(--foreground);cursor:pointer}
+  .crumb{display:flex;flex-direction:column;min-width:0;gap:.05rem}
+  .crumb .path{display:none}
+  .crumb h1{margin:0;font-size:.95rem;font-weight:600;letter-spacing:-.02em}
+  .page-lead{margin:0;color:var(--muted-fg);font-size:.75rem;font-weight:400}
+  .badges{margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+  .badge{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--border);border-radius:999px;padding:.15rem .6rem;font-size:.75rem;font-weight:500;background:var(--secondary);color:var(--foreground)}
+  .badge.ok{border-color:oklch(0.72 0.17 152 / .35);color:var(--ok-fg);background:oklch(0.72 0.17 152 / .12)}
+  .badge.warn{border-color:oklch(0.8 0.14 85 / .4);color:var(--warn-fg);background:oklch(0.8 0.14 85 / .12)}
+  .badge.err{border-color:oklch(0.704 0.191 22.216 / .45);color:var(--err-fg);background:oklch(0.704 0.191 22.216 / .12)}
+  .dot{width:.45rem;height:.45rem;border-radius:50%;background:var(--muted-fg);display:inline-block}
+  .dot.on{background:var(--ok);animation:live 2.2s var(--ease) infinite}
+  .main{flex:1;width:min(52rem,100%);margin:0 auto;padding:1.5rem 1.5rem 2.5rem}
+  body:has(.footer.dirty) .main{padding-bottom:6.5rem}
+  .control-bar,.banner{
+    display:none;align-items:center;gap:.75rem;margin:0 0 .85rem;padding:.7rem .9rem;
+    border-radius:var(--radius);border:1px solid oklch(0.8 0.14 85 / .35);
+    background:oklch(0.8 0.14 85 / .1);color:var(--warn-fg);font-size:.8125rem;
+  }
+  .control-bar{justify-content:space-between;font-weight:500}
+  .control-bar.show,.banner.show{display:flex;animation:rise .2s var(--ease)}
+  .banner.vpn{background:oklch(0.55 0.12 250 / .12);border-color:oklch(0.65 0.12 250 / .35);color:oklch(0.85 0.05 250)}
+  .banner .btn{margin-left:auto}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem}
+  .stat{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);padding:.9rem 1rem}
+  .stat .k,.stat .h{font-size:.75rem;color:var(--muted-fg);font-weight:500}
+  .stat .v{margin-top:.2rem;font-size:1.15rem;font-weight:600;letter-spacing:-.03em}
+  .section{display:none}
+  .section.on{display:block}
+  .section.enter > .stack,.section.enter > .card{animation:rise .22s var(--ease)}
+  #sec-overview{display:none!important}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:.85rem}
+  .col-7{grid-column:span 7}.col-5{grid-column:span 5}.col-6{grid-column:span 6}.col-12{grid-column:span 12}
+  @media(max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.col-7,.col-5,.col-6{grid-column:span 12}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);box-shadow:0 1px 2px oklch(0 0 0 / .25)}
+  .card-h{padding:1.15rem 1.25rem .15rem}
+  .card-h.row{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
+  .card h2{margin:0;font-size:.9rem;font-weight:600;letter-spacing:-.02em}
+  .card .desc{color:var(--muted-fg);font-size:.8125rem;margin:.3rem 0 0;max-width:36rem}
+  .card-b{padding:1rem 1.25rem 1.25rem}
+  .row{display:flex;align-items:center;gap:.6rem}
+  .between{justify-content:space-between}
+  .stack{display:flex;flex-direction:column;gap:.85rem}
+  label.field{display:flex;flex-direction:column;gap:.4rem;font-size:.8125rem;font-weight:500}
+  label.field span.hint{color:var(--muted-fg);font-weight:400;font-size:.75rem}
+  input[type=text],input[type=number],input[type=password],select,textarea.code{
+    width:100%;background:oklch(0.145 0 0 / .35);color:var(--foreground);border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);
+    padding:.5rem .7rem;min-height:2.25rem;outline:none;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+  input:focus,select:focus,textarea:focus{border-color:var(--ring);box-shadow:0 0 0 3px oklch(0.556 0 0 / .35)}
+  input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 3px oklch(0.556 0 0 / .45)}
+  select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2'><path d='m6 9 6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right .65rem center;padding-right:1.8rem}
+  select option{background:oklch(0.205 0 0)}
+  input[type=file]{font-size:.8rem;color:var(--muted-fg)}
+  td input,td select{min-width:0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border-radius:calc(var(--radius) - 2px);border:1px solid transparent;
+    min-height:2.25rem;padding:.4rem .85rem;font-weight:500;font-size:.8125rem;cursor:pointer;white-space:nowrap;
+    transition:background .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease),transform .12s var(--ease)}
+  .btn:active:not(:disabled){transform:scale(.98)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:var(--primary);color:var(--primary-fg)}.btn.primary:hover:not(:disabled){background:oklch(0.85 0 0)}
+  .btn.secondary{background:var(--secondary);color:var(--secondary-fg)}.btn.secondary:hover:not(:disabled){background:oklch(0.32 0 0)}
+  .btn.outline{background:transparent;border-color:var(--border);color:var(--foreground)}.btn.outline:hover:not(:disabled){background:var(--accent)}
+  .btn.ghost{background:transparent;color:var(--muted-fg)}.btn.ghost:hover:not(:disabled){background:var(--accent);color:var(--foreground)}
+  .btn.danger{background:transparent;border-color:oklch(0.704 0.191 22.216 / .45);color:var(--err-fg)}.btn.danger:hover{background:oklch(0.704 0.191 22.216 / .12)}
+  .btn.sm{min-height:2rem;padding:.25rem .65rem;font-size:.75rem}
+  .btn.icon{padding:0;width:2.25rem;height:2.25rem}
+  .switch{position:relative;width:2.25rem;height:1.25rem;border-radius:999px;background:var(--input);border:1px solid transparent;cursor:pointer;flex:none;padding:0;transition:background .2s var(--ease)}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:1rem;height:1rem;border-radius:50%;background:var(--foreground);box-shadow:0 1px 2px oklch(0 0 0 / .4);transition:transform .2s var(--ease),background .2s var(--ease)}
+  .switch[aria-checked=true]{background:var(--primary)}
+  .switch[aria-checked=true]::after{transform:translateX(1rem);background:var(--primary-fg)}
+  .switch:focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;padding:.8rem 0}
+  .toggle-row + .toggle-row{border-top:1px solid var(--border)}
+  .toggle-row .t{font-weight:500;font-size:.8125rem}.toggle-row .d{color:var(--muted-fg);font-size:.75rem;margin-top:.15rem;line-height:1.45}
+  .tbl-wrap{border:1px solid var(--border);border-radius:var(--radius);overflow:auto}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;color:var(--muted-fg);font-weight:500;font-size:.75rem;padding:.6rem .7rem;background:oklch(1 0 0 / 3%);border-bottom:1px solid var(--border)}
+  td{padding:.45rem .55rem;vertical-align:middle;border-bottom:1px solid var(--border)}
+  tr:last-child td{border-bottom:none}
+  tbody tr{transition:background .15s var(--ease)}
+  tbody tr:hover td{background:oklch(1 0 0 / 3%)}
+  td:last-child,th:last-child{width:2.4rem;padding-right:.55rem}
+  .peer-status{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem .85rem;border:1px solid var(--border);border-radius:var(--radius);background:oklch(1 0 0 / 2%);transition:border-color .15s var(--ease),background .15s var(--ease)}
+  .peer-status:hover{border-color:oklch(1 0 0 / 18%);background:oklch(1 0 0 / 4%)}
+  .peer-status .name{font-weight:600;font-size:.8125rem}
+  .peer-status .meta{color:var(--muted-fg);font-size:.75rem}
+  .kbd{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--muted);border:1px solid var(--border);border-bottom-width:2px;border-radius:.35rem;padding:.05rem .35rem}
+  .layout{position:relative;aspect-ratio:16/10;border:1px solid var(--border);border-radius:var(--radius);background:
+    radial-gradient(circle at 50% 45%, oklch(1 0 0 / 4%), transparent 62%)}
+  .screen{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:calc(var(--radius) - 2px);border:1px solid var(--border);font-size:.75rem;font-weight:600;padding:.3rem .5rem;background:var(--card);cursor:pointer;transition:border-color .15s var(--ease),box-shadow .15s var(--ease),transform .15s var(--ease)}
+  .screen:hover{border-color:var(--ring)}
+  .screen.me{left:50%;top:50%;transform:translate(-50%,-50%);width:38%;height:38%;background:var(--muted);cursor:default}
+  .screen.me.active{border-color:var(--foreground)}
+  .slot{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:calc(var(--radius) - 2px);transition:background .15s var(--ease),box-shadow .15s var(--ease)}
+  .slot.left{left:4%;top:50%;transform:translateY(-50%);width:24%;height:30%}
+  .slot.right{right:4%;top:50%;transform:translateY(-50%);width:24%;height:30%}
+  .slot.top{top:4%;left:50%;transform:translateX(-50%);width:30%;height:22%}
+  .slot.bottom{bottom:4%;left:50%;transform:translateX(-50%);width:30%;height:22%}
+  .slot.empty{border:1px dashed oklch(1 0 0 / 16%)}
+  .slot-hint{color:var(--muted-fg);font-size:.7rem;font-weight:500;pointer-events:none;user-select:none}
+  .slot.over{box-shadow:inset 0 0 0 2px var(--foreground);background:oklch(1 0 0 / 6%)}
+  .screen.peer{position:relative;inset:auto;width:100%;height:100%;transform:none;cursor:grab;touch-action:none;user-select:none}
+  .screen.peer:active{cursor:grabbing}
+  body.layout-dragging .screen.peer{cursor:grabbing}
+  .drag-ghost{position:fixed;z-index:80;transform:translate(-50%,-50%);min-width:5.5rem;max-width:9rem;padding:.45rem .7rem;border-radius:calc(var(--radius) - 2px);border:1px solid var(--ring);background:var(--popover);font-size:.75rem;font-weight:600;text-align:center;pointer-events:none;box-shadow:0 16px 40px oklch(0 0 0 / .45);animation:pop .15s var(--ease)}
+  .screen.active{border-color:var(--ok);box-shadow:0 0 0 3px oklch(0.72 0.17 152 / .2)}
+  .screen .s{position:absolute;top:.35rem;right:.35rem}
+  .footer{display:none;position:fixed;left:16rem;right:0;bottom:0;z-index:25;background:color-mix(in oklch, var(--background) 88%, transparent);backdrop-filter:blur(16px);border-top:1px solid var(--border)}
+  .footer.dirty{display:block;animation:bar .22s var(--ease)}
+  .footer.dirty #saveBtn{box-shadow:0 0 0 3px oklch(0.922 0 0 / .16)}
+  .adv{margin-top:.85rem;border:1px solid var(--border);border-radius:var(--radius);padding:0 .9rem .35rem;background:oklch(1 0 0 / 2%)}
+  .adv summary{cursor:pointer;font-weight:500;font-size:.8125rem;padding:.75rem 0;list-style:none;display:flex;align-items:center;gap:.45rem}
+  .adv summary::-webkit-details-marker{display:none}
+  .adv summary::before{content:"";width:.4rem;height:.4rem;border-right:1.5px solid var(--muted-fg);border-bottom:1.5px solid var(--muted-fg);transform:rotate(-45deg);transition:transform .2s var(--ease)}
+  .adv[open] summary::before{transform:rotate(45deg)}
+  .adv[open]{animation:rise .2s var(--ease)}
+  .layout.map{min-height:150px;max-height:340px;margin:0 auto;border-color:transparent;overflow:hidden;
+    background:radial-gradient(oklch(1 0 0 / 7%) 1px, transparent 1.2px) 0 0/18px 18px, oklch(1 0 0 / 1.5%)}
+  .layout.map .slot,.layout.map .slot.left,.layout.map .slot.right,.layout.map .slot.top,.layout.map .slot.bottom{transform:none;inset:auto;border:1px dashed transparent;border-radius:.6rem;transition:border-color .15s var(--ease),background .15s var(--ease)}
+  .layout.map .slot .slot-hint{opacity:0;transition:opacity .15s var(--ease)}
+  body.layout-dragging .layout.map .slot{border-color:oklch(1 0 0 / 18%)}
+  body.layout-dragging .layout.map .slot .slot-hint{opacity:1}
+  .layout.map .slot.over{border-color:var(--foreground);background:oklch(1 0 0 / 6%);box-shadow:none}
+  .mon{position:absolute;container-type:size;border:1px solid oklch(1 0 0 / 12%);border-radius:.6rem;
+    background:linear-gradient(160deg, oklch(0.27 0 0), oklch(0.2 0 0));box-shadow:inset 0 0 0 3px oklch(0.17 0 0), 0 6px 18px oklch(0 0 0 / .35);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;pointer-events:none;text-align:center;padding:.4rem;animation:pop .25s var(--ease) both}
+  .mon svg,.dev svg{width:clamp(14px,16cqh,26px);height:clamp(14px,16cqh,26px);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+  .mon b{font-size:clamp(.7rem,11cqh,.9rem);font-weight:600}
+  .mon span{font-size:clamp(.6rem,8cqh,.72rem);color:var(--muted-fg)}
+  .mon.primary{border-color:oklch(1 0 0 / 22%)}
+  .mon.live{border-color:oklch(0.72 0.17 152 / .55)}
+  .mon-group{position:absolute;display:flex;align-items:flex-start;justify-content:center;border-top:1px solid oklch(1 0 0 / 14%);pointer-events:none}
+  .mon-group span{margin-top:.3rem;font-size:.7rem;color:var(--muted-fg);background:var(--card);padding:0 .5rem;transform:translateY(-.95rem)}
+  .dev{position:absolute;container-type:size;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;text-align:center;padding:.4rem;
+    border:1px solid oklch(1 0 0 / 14%);border-radius:.6rem;background:var(--card);box-shadow:0 6px 18px oklch(0 0 0 / .35);
+    cursor:grab;touch-action:none;user-select:none;transition:border-color .15s var(--ease),transform .15s var(--ease),box-shadow .15s var(--ease);animation:pop .25s var(--ease) both}
+  .dev:hover{border-color:var(--ring);transform:translateY(-1px)}
+  .dev:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .dev b{font-size:clamp(.66rem,10cqh,.82rem);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dev span{display:inline-flex;align-items:center;gap:.3rem;font-size:clamp(.6rem,8cqh,.7rem);color:var(--muted-fg)}
+  .dev span i{width:.45rem;height:.45rem;border-radius:50%;background:var(--muted-fg)}
+  .dev.ok span i{background:var(--ok);box-shadow:0 0 0 3px oklch(0.72 0.17 152 / .18)}
+  .dev.off{opacity:.65}
+  .dev.active{border-color:var(--ok);box-shadow:0 0 0 3px oklch(0.72 0.17 152 / .2),0 6px 18px oklch(0 0 0 / .35)}
+  body.layout-dragging .dev{opacity:.35}
+  .layout-note{margin:.7rem 0 0;color:var(--muted-fg);font-size:.8rem}
+  .chk{display:flex;align-items:center;gap:8px;font-size:.8125rem;margin:4px 0;color:var(--muted-fg)}
+  .chk i{width:8px;height:8px;border-radius:50%;background:var(--muted-fg);display:inline-block}
+  .chk.ok{color:var(--ok-fg)}.chk.ok i{background:var(--ok)}
+  .chk.bad{color:var(--err-fg)}.chk.bad i{background:var(--err)}
+  .found{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem 0;border-bottom:1px solid var(--border)}
+  .footer .inner{width:min(52rem,100%);margin:0 auto;padding:.75rem 1.5rem;display:flex;align-items:center;gap:.75rem}
+  .footer .msg{color:var(--muted-fg);font-size:.8125rem;margin-right:auto}
+  .land-wrap{margin-top:.85rem;padding-top:.85rem;border-top:1px solid var(--border)}
+  .land-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem;max-width:14rem}
+  .land-cell{aspect-ratio:1.4;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--muted);color:var(--muted-fg);cursor:pointer;font-size:.65rem;font-weight:600;transition:background .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
+  .land-cell:hover{border-color:var(--ring);color:var(--foreground)}
+  .land-cell.on{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+  .land-extra{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+  .toast{position:fixed;right:1.25rem;bottom:1.25rem;background:var(--popover);color:var(--popover-fg);border:1px solid var(--border);border-radius:var(--radius);padding:.7rem .9rem;font-size:.8125rem;opacity:0;transform:translateY(8px);transition:opacity .2s var(--ease),transform .2s var(--ease);pointer-events:none;max-width:22rem;z-index:50;box-shadow:0 12px 40px oklch(0 0 0 / .4)}
+  body:has(.footer.dirty) .toast{bottom:5rem}
+  .toast.show{opacity:1;transform:none}
+  .toast.err{border-color:oklch(0.704 0.191 22.216 / .55);color:var(--err-fg)}
+  .muted{color:var(--muted-fg)}
+  code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--foreground);background:var(--muted);border-radius:.3rem;padding:.05rem .3rem}
+  .empty{color:var(--muted-fg);font-size:.8125rem;padding:.85rem .2rem}
+  .peer-status .err{color:var(--err-fg);font-size:.75rem;margin-top:2px}
+  textarea.code{min-height:5.5rem;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+  .glow-styles{display:flex;flex-wrap:wrap;gap:.4rem;margin:.55rem 0 .35rem}
+  .glow-chip{width:1.7rem;height:1.7rem;border-radius:999px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px oklch(1 0 0 / 18%)}
+  .glow-chip.on{border-color:var(--foreground);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+  .glow-preview{height:6px;border-radius:999px;background:var(--muted);overflow:hidden;margin:.25rem 0 .55rem;position:relative}
+  .glow-preview i{display:block;height:100%;width:40%;border-radius:inherit;transform:translateX(-100%);opacity:0}
+  .glow-preview.play i{animation:glowrun 1.4s var(--ease) forwards}
+  @keyframes glowrun{0%{transform:translateX(-100%);opacity:.2}40%{opacity:1}100%{transform:translateX(260%);opacity:.15}}
+  .keycaps{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}
+  .keycap{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--border);border-radius:.4rem;padding:.15rem .45rem;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--muted)}
+  .keycap button{border:0;background:none;color:var(--muted-fg);cursor:pointer;padding:0;line-height:1}
+  .pair-view{font:1.15rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;word-break:break-all;border:1px solid var(--border);border-radius:var(--radius);background:var(--muted);padding:.75rem .85rem;min-height:4.4rem}
+  .pair-view .cell{display:inline-block;padding:.05rem .12rem}
+  .fresh{height:4px;border-radius:999px;background:var(--muted);overflow:hidden;margin:.45rem 0 .2rem}
+  .fresh i{display:block;height:100%;width:100%;background:var(--ok);transform-origin:left center;transition:width .2s linear}
+  .phone-grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:1.25rem;align-items:start;margin-top:1rem}
+  .phone-qr{width:240px;height:240px;background:#fff;border-radius:calc(var(--radius) + 4px);padding:14px;overflow:visible;flex:none;display:block;line-height:0;box-shadow:0 0 0 1px var(--border)}
+  .phone-qr svg{width:100%!important;height:100%!important;max-width:100%;max-height:100%;display:block;shape-rendering:crispEdges}
+  .phone-qr .empty{padding:28px 8px;text-align:center;line-height:1.4}
+  .phone-meta{min-width:0}
+  .meter{height:6px;background:var(--muted);border-radius:999px;margin-top:8px;overflow:hidden}
+  .meter > div{height:100%;width:0;background:var(--primary);border-radius:999px;transition:width .25s var(--ease)}
+  .event-log{max-height:22rem;overflow:auto;border:1px solid var(--border);border-radius:var(--radius);padding:.35rem .15rem;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-fg);background:oklch(0.145 0 0 / .35)}
+  .event-log div{padding:.28rem .7rem;border-radius:calc(var(--radius) - 4px)}
+  .event-log div:hover{background:oklch(1 0 0 / 4%)}
+  @media(max-width:720px){.phone-grid{grid-template-columns:1fr}.phone-qr{width:220px;height:220px}}
+  .setup{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:1.25rem;background:oklch(0.145 0 0 / .8);backdrop-filter:blur(8px)}
+  body.setup-on .app{pointer-events:none}
+  body.setup-on .setup{display:flex;animation:fade .2s var(--ease)}
+  .setup[hidden]{display:none!important}
+  .setup-card{width:min(32rem,100%);background:var(--card);border:1px solid var(--border);border-radius:calc(var(--radius) + 6px);padding:1.4rem 1.4rem 1.2rem;box-shadow:0 24px 80px oklch(0 0 0 / .5);animation:pop .22s var(--ease)}
+  .setup-kicker{font-size:.75rem;font-weight:500;color:var(--muted-fg)}
+  .setup h2{margin:.4rem 0 0;font-size:1.35rem;letter-spacing:-.03em;font-weight:600}
+  .setup .lead{color:var(--muted-fg);margin:.4rem 0 1rem;font-size:.875rem}
+  .steps{display:flex;gap:.4rem;margin-bottom:1.1rem}
+  .steps span{flex:1;text-align:center;font-size:.75rem;font-weight:500;padding:.4rem .4rem;border-radius:999px;border:1px solid var(--border);color:var(--muted-fg);transition:background .15s var(--ease),color .15s var(--ease)}
+  .steps span.on{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .choice button{text-align:left;padding:.9rem;border-radius:var(--radius);border:1px solid var(--border);background:transparent;color:var(--foreground);cursor:pointer;transition:border-color .15s var(--ease),background .15s var(--ease)}
+  .choice button:hover{border-color:var(--ring);background:var(--accent)}
+  .choice button b{display:block;margin-bottom:.2rem;font-weight:600}
+  .choice button span{color:var(--muted-fg);font-size:.78rem}
+  .edge-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;max-width:16rem;margin:.2rem auto .9rem}
+  .edge-pick button{border:1px solid var(--border);background:var(--muted);color:var(--foreground);border-radius:calc(var(--radius) - 2px);padding:.7rem .4rem;cursor:pointer;font-weight:600;font-size:.8rem;transition:background .15s var(--ease),color .15s var(--ease)}
+  .edge-pick button.on{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+  .edge-pick .me{display:flex;align-items:center;justify-content:center;border:1px dashed var(--border);border-radius:calc(var(--radius) - 2px);color:var(--muted-fg);font-size:.72rem}
+  .setup-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}
+  .setup-actions .grow{margin-right:auto}
+  @media(max-width:640px){.choice{grid-template-columns:1fr}}
+  .scrim{display:none;position:fixed;inset:0;background:oklch(0 0 0 / .55);z-index:35;animation:fade .2s var(--ease)}
+  .toggle-row input[type=number]{width:4.75rem;min-height:1.75rem;padding:.1rem .45rem;display:inline-block}
+  .sep{height:1px;background:var(--border);margin:.45rem .7rem}
+  @media(max-width:860px){
+    .sidebar{transform:translateX(-105%);transition:transform .22s var(--ease)}
+    .sidebar.open{transform:none}
+    .shell{margin-left:0}
+    .footer{left:0}
+    .menu-btn{display:inline-flex;align-items:center;justify-content:center}
+    .scrim.show{display:block}
+    .stats{grid-template-columns:1fr 1fr}
+    .main{padding:1rem 1rem 2.5rem}
+  }
+  #intro{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;
+    background:radial-gradient(circle at 50% 42%, oklch(0.22 0 0), var(--background) 62%);cursor:pointer}
+  #intro[hidden]{display:none}
+  #intro.out{animation:introOut .32s var(--ease) forwards}
+  .intro-logo{width:132px;height:132px;overflow:visible;filter:drop-shadow(0 18px 40px oklch(0 0 0 / .55))}
+  .intro-logo .i-bg{fill:#000;stroke:oklch(1 0 0 / 14%);stroke-width:2;transform-origin:128px 128px;animation:introPop .42s cubic-bezier(.2,.9,.25,1.2) both}
+  .intro-logo .i-left,.intro-logo .i-right{fill:#fff;transform-box:view-box}
+  .intro-logo .i-left{animation:introLeft .45s .15s var(--ease) both}
+  .intro-logo .i-right{animation:introRight .45s .27s var(--ease) both}
+  .intro-logo .i-cursor{transform-box:view-box;animation:introCursor .62s .62s cubic-bezier(.3,.7,.2,1.1) both}
+  .intro-logo .i-cursor path{fill:#000;stroke:#fff;stroke-width:10;stroke-linejoin:round}
+  .intro-word{font-size:1.6rem;font-weight:650;letter-spacing:-.02em;animation:introWord .4s .95s var(--ease) both}
+  .intro-sub{margin-top:-.6rem;color:var(--muted-fg);font-size:.8rem;animation:introWord .4s 1.08s var(--ease) both}
+  @keyframes introPop{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+  @keyframes introLeft{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
+  @keyframes introRight{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}
+  @keyframes introCursor{0%{opacity:0;transform:translate(-62px,10px)}25%{opacity:1}100%{opacity:1;transform:none}}
+  @keyframes introWord{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes introOut{to{opacity:0;transform:scale(1.03);visibility:hidden}}
+</style>
+</head>
+<body>
+<div id="intro" hidden aria-hidden="true">
+  <svg class="intro-logo" viewBox="0 0 256 256">
+    <rect class="i-bg" width="256" height="256" rx="56"/>
+    <g class="i-left"><rect x="24" y="66" width="98" height="112" rx="12"/><rect x="58" y="186" width="30" height="8" rx="4"/></g>
+    <g class="i-right"><rect x="134" y="66" width="98" height="112" rx="12"/><rect x="168" y="186" width="30" height="8" rx="4"/></g>
+    <g class="i-cursor"><g transform="translate(98 74) scale(1.15)"><path d="M6 4 L6 78 L26 60 L40 94 L58 86 L44 52 L70 50 Z"/></g></g>
+  </svg>
+  <div class="intro-word">MouseCross</div>
+  <div class="intro-sub">tek fare, birden fazla bilgisayar</div>
+</div>
+<script>
+(function(){
+  const app = new URLSearchParams(location.search).has("app");
+  if(app) document.documentElement.classList.add("in-app");
+  if(!app || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const el = document.getElementById("intro");
+  el.hidden = false;
+  let gone = false;
+  const done = () => {
+    if(gone) return; gone = true;
+    el.classList.add("out");
+    setTimeout(()=>el.remove(), 340);
+  };
+  el.addEventListener("click", done);
+  setTimeout(done, 1650);
+})();
+</script>
+<div id="setup" class="setup" hidden>
+  <div class="setup-card">
+    <div class="setup-kicker">MouseCross kurulum</div>
+    <div class="steps" id="setupSteps">
+      <span data-s="1">1 · Bu PC</span>
+      <span data-s="2">2 · Eşleştir</span>
+      <span data-s="3">3 · Bağlantı</span>
+    </div>
+    <div id="setup1">
+      <h2>Önce bu bilgisayar</h2>
+      <p class="lead">Eşleştirme bitmeden bağlantı ayarları açılmaz. İki PC de aynı Wi-Fi’de olsun.</p>
+      <label class="field">Bu PC’nin adı
+        <input type="text" id="setupName" placeholder="masaustu" autocomplete="off">
+      </label>
+      <div class="muted" id="setupIp" style="margin-top:.7rem;font-size:.8rem"></div>
+      <div class="setup-actions">
+        <button class="btn ghost grow" type="button" onclick="closeSetup(true)">Şimdilik atla</button>
+        <button class="btn primary" type="button" onclick="setupNext(2)">Devam</button>
+      </div>
+    </div>
+    <div id="setup2" hidden>
+      <h2>Diğer bilgisayarla eşleş</h2>
+      <p class="lead">Bir tarafta kod oluştur, diğer tarafta yapıştır. Secret ve adresi elle yazmana gerek yok.</p>
+      <div class="choice" id="setupChoice">
+        <button type="button" onclick="setupMode('host')"><b>Kod oluştur</b><span>Bu ilk PC. Kodu diğerine götür.</span></button>
+        <button type="button" onclick="setupMode('join')"><b>Kodum var</b><span>Diğer PC’den aldığın kodu yapıştır.</span></button>
+      </div>
+      <div id="setupHost" hidden style="margin-top:1rem">
+        <div class="muted" style="font-size:.8rem;margin-bottom:.45rem;text-align:center">Diğer bilgisayar bu ekranın hangi yanında?</div>
+        <div class="edge-pick">
+          <span></span>
+          <button type="button" data-edge="top" onclick="pickEdge('top')">Üst</button>
+          <span></span>
+          <button type="button" data-edge="left" onclick="pickEdge('left')">Sol</button>
+          <div class="me">bu PC</div>
+          <button type="button" data-edge="right" class="on" onclick="pickEdge('right')">Sağ</button>
+          <span></span>
+          <button type="button" data-edge="bottom" onclick="pickEdge('bottom')">Alt</button>
+          <span></span>
+        </div>
+        <div class="setup-actions" style="margin-top:0">
+          <button class="btn outline" type="button" onclick="setupMakeCode()">Kodu göster</button>
+          <button class="btn outline" type="button" onclick="copySetupCode()">Kopyala</button>
+        </div>
+        <textarea class="code" id="setupCode" readonly placeholder="Kod burada görünecek" style="margin-top:.7rem"></textarea>
+        <div class="muted" style="font-size:.78rem;margin-top:.45rem">Karşı PC’de Kurulum → Kodum var → yapıştır.</div>
+      </div>
+      <div id="setupJoin" hidden style="margin-top:1rem">
+        <label class="field">Eşleşme kodu
+          <textarea class="code" id="setupPaste" placeholder="MC1.…"></textarea>
+        </label>
+        <div class="setup-actions">
+          <button class="btn primary" type="button" onclick="setupApply()">Eşleştir</button>
+        </div>
+      </div>
+      <div class="setup-actions">
+        <button class="btn ghost" type="button" onclick="setupGo(1)">Geri</button>
+        <button class="btn ghost grow" type="button" onclick="closeSetup(true)">Şimdilik atla</button>
+        <button class="btn primary" type="button" id="setupHostNext" hidden onclick="setupGo(3)">Kodu verdim, devam</button>
+      </div>
+    </div>
+    <div id="setup3" hidden>
+      <h2>Bağlantı hazır</h2>
+      <p class="lead">Makineler, iPhone ve kısayollar panelde. Geçiş: Ctrl+Alt ve ok tuşu.</p>
+      <div class="setup-actions">
+        <button class="btn ghost" type="button" onclick="setupGo(2)">Geri</button>
+        <button class="btn primary" type="button" onclick="setupFinish()">Bağlantı ekranını aç</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <svg viewBox="0 0 256 256" aria-hidden="true">
+      <rect width="256" height="256" rx="56" fill="#000"/>
+      <rect x="24" y="66" width="98" height="112" rx="12" fill="#fff"/><rect x="58" y="186" width="30" height="8" rx="4" fill="#fff"/>
+      <rect x="134" y="66" width="98" height="112" rx="12" fill="#fff"/><rect x="168" y="186" width="30" height="8" rx="4" fill="#fff"/>
+      <g transform="translate(98 74) scale(1.15)"><path d="M6 4 L6 78 L26 60 L40 94 L58 86 L44 52 L70 50 Z" fill="#000" stroke="#fff" stroke-width="10" stroke-linejoin="round"/></g>
+    </svg>
+    <div>
+      <div class="t">MouseCross</div>
+      <div class="s" id="subtitle">bağlanıyor…</div>
+    </div>
+  </div>
+  <nav class="nav" id="nav">
+    <a href="#sec-status" class="on" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>
+      Ana sayfa
+    </a>
+    <a href="#sec-peers" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      Makineler
+    </a>
+    <a href="#sec-phone" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+      iPhone
+    </a>
+    <a href="#sec-general" data-nav>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>
+      Ayarlar
+    </a>
+    <div class="nav-label">Diğer</div>
+    <a href="#sec-pair" data-nav>Eşleşme</a>
+    <a href="#sec-hotkeys" data-nav>Kısayollar</a>
+    <a href="#sec-events" data-nav>Günlük</a>
+    <a href="#sec-about" data-nav>Hakkında</a>
+    <a href="#setup" data-setup>Kurulum sihirbazı</a>
+  </nav>
+  <div class="side-foot" id="sideFoot">yerel ayarlar</div>
+</aside>
+<div class="scrim" id="scrim" onclick="closeNav()"></div>
+
+<div class="shell">
+  <header class="topbar">
+    <button class="menu-btn" onclick="toggleNav()" aria-label="Menü">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="crumb">
+      <div class="path">Dashboard / <span id="crumbName">Genel bakış</span></div>
+      <h1 id="pageTitle">Ana sayfa</h1>
+      <p class="page-lead" id="pageLead">Komşuyu kenara bırak. Kısa tık o ekrana geçer.</p>
+    </div>
+    <div class="badges" id="badges"></div>
+  </header>
+
+  <main class="main">
+    <div class="control-bar" id="controlBar">
+      <span id="controlBarText"></span>
+      <button class="btn sm secondary" onclick="act('local')">Bu bilgisayara dön</button>
+    </div>
+    <div class="banner" id="restartBanner">
+      <span>Ağ ayarları değişti. Uygulanması için MouseCross'un yeniden başlatılması gerekiyor.</span>
+      <button class="btn sm secondary" onclick="act('restart')">Yeniden başlat</button>
+    </div>
+    <div class="banner vpn" id="hintBanner"></div>
+    <div class="banner" id="adminBanner">
+      <span>Yönetici olmadan çalışıyor. Görev Yöneticisi gibi yönetici pencerelerine uzaktan yazılamaz.</span>
+      <button class="btn sm secondary" onclick="act('restart')">Yönetici olarak başlat</button>
+    </div>
+
+    <section class="section" id="sec-overview">
+      <div class="stats">
+        <div class="stat"><div class="k">Kontrol</div><div class="v" id="statControl">—</div><div class="h" id="statControlH">bağlanıyor</div></div>
+        <div class="stat"><div class="k">Bağlantı</div><div class="v" id="statPeers">0</div><div class="h" id="statPeersH">makine bağlı</div></div>
+        <div class="stat"><div class="k">Şifreleme</div><div class="v" id="statEnc">—</div><div class="h" id="statEncH">PSK durumu</div></div>
+        <div class="stat"><div class="k">Mod</div><div class="v" id="statMode">—</div><div class="h" id="statModeH">geçiş / oyun</div></div>
+      </div>
+    </section>
+
+    <section class="section on" id="sec-status">
+      <div class="stack">
+        <div class="card">
+          <div class="card-h"><h2>Ekranlar</h2></div>
+          <div class="card-b">
+            <div class="layout map" id="layout"></div>
+            <p class="layout-note" id="layoutNote"></p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h row">
+            <div><h2>Bağlı makineler</h2></div>
+            <div class="row" style="gap:8px">
+              <button class="btn outline sm" id="pauseBtn" onclick="act('toggle-pause')">Geçişi durdur</button>
+              <button class="btn outline sm" id="gameBtn" onclick="act('toggle-game')">Oyun modu</button>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="stack" id="peerStatus"></div>
+            <div id="xfer" style="display:none;margin-top:12px">
+              <div class="row" style="justify-content:space-between"><span id="xferLabel"></span><button class="btn ghost sm" onclick="act('cancel-xfer')">İptal</button></div>
+              <div class="meter"><div id="xferBar"></div></div>
+            </div>
+            <div class="row" style="margin-top:16px;gap:8px">
+              <button class="btn ghost sm" id="edgesBtn" onclick="act('toggle-edges')">Kenar geçişi</button>
+              <button class="btn ghost sm" onclick="act('local')">Bu bilgisayara dön</button>
+              <button class="btn ghost sm" onclick="act('unstick')">Takılı tuşu bırak</button>
+            </div>
+            <div id="screenInfo" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-general">
+      <div class="card">
+        <div class="card-h"><h2>Genel</h2></div>
+        <div class="card-b">
+          <div class="grid" style="margin-bottom:4px">
+            <div class="stack col-6">
+              <label class="field">Makine adı <input type="text" id="f_name" placeholder="masaustu"></label>
+            </div>
+            <div class="stack col-6">
+              <label class="field">Paylaşılan gizli anahtar <span class="hint">Tüm makinelerde aynı olmalı. Boş = şifresiz.</span>
+                <div class="row">
+                  <input type="password" id="f_secret" autocomplete="off">
+                  <button class="btn outline icon" title="Göster/gizle" onclick="toggleSecret()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                  <button class="btn outline icon" title="Yeni anahtar üret" onclick="genSecret()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                  </button>
+                </div>
+              </label>
+            </div>
+          </div>
+          <div class="toggle-row"><div><div class="t">Pano</div><div class="d">Kopyala, diğer makinede yapıştır.</div></div><button class="switch" id="f_clipboard" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+          <div class="toggle-row"><div><div class="t">Dosyalar</div><div class="d">Kopyala veya kenardan sürükle. Limit <input type="number" id="f_clipboard_files_max_mb" min="1" max="4096" style="width:70px;padding:2px 6px;display:inline-block" oninput="markDirty()"> MB</div></div><button class="switch" id="f_clipboard_files" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+          <div class="toggle-row"><div><div class="t">Görseller</div><div class="d">Ekran görüntüsü de gider.</div></div><button class="switch" id="f_clipboard_images" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+          <div class="toggle-row"><div><div class="t">Kenardan geçiş</div><div class="d">İmleç kenarda kısa durunca komşuya geçer.</div></div><button class="switch" id="f_edge_switching" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+          <div class="toggle-row"><div><div class="t">Geçiş sesi</div><div class="d"><button type="button" class="btn outline sm" onclick="act('test-sound')">Sesi dene</button></div></div><button class="switch" id="f_switch_beep" role="switch" aria-checked="false" onclick="flip(this)"></button></div>
+          <div class="toggle-row"><div><div class="t">Kenar ışığı</div><div class="d"><button type="button" class="btn outline sm" onclick="previewGlow()">Işığı dene</button></div></div><button class="switch" id="f_edge_glow" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+          <div class="d" style="color:var(--muted-fg);font-size:12px;margin:.15rem 0 .1rem">Görünüm</div>
+          <div class="glow-styles" id="glowStyles"></div>
+          <div class="glow-preview" id="glowPreview" aria-hidden="true"><i id="glowPreviewBar"></i></div>
+          <details class="adv">
+            <summary>Gelişmiş</summary>
+            <div class="row" style="gap:12px;margin-top:8px">
+              <label class="field" style="flex:1">Dinleme adresi <span class="hint">0.0.0.0:24900</span><input type="text" id="f_listen"></label>
+              <label class="field" style="flex:1">Ayar sayfası portu <span class="hint">0 = kapalı</span><input type="number" id="f_ui_port" min="0" max="65535"></label>
+            </div>
+            <div class="row" style="gap:12px;margin-top:8px">
+              <label class="field" style="flex:1">Işık süresi (ms)<input type="number" id="f_edge_glow_ms" min="400" max="6000" oninput="markDirty()"></label>
+              <label class="field" style="flex:1">Işık yayılımı (px)<input type="number" id="f_edge_glow_spread" min="24" max="280" oninput="markDirty()"></label>
+            </div>
+            <div class="row" style="gap:12px;margin-top:8px">
+              <label class="field" style="flex:1">Kenar bekleme (ms) <span class="hint">180 = kısa duruş, 0 = anında</span><input type="number" id="f_edge_dwell_ms" min="0" max="2000" oninput="markDirty()"></label>
+              <label class="field" style="flex:1">Köşe körlüğü (px) <span class="hint">Görev çubuğu / kapat</span><input type="number" id="f_edge_corner_px" min="0" max="200" oninput="markDirty()"></label>
+            </div>
+            <div class="toggle-row"><div><div class="t">Acil çıkış kısayolu</div><div class="d">Ctrl+Alt+Shift+Esc her zaman yerele döner</div></div><button class="switch" id="f_emergency_hotkey" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+            <div class="toggle-row"><div><div class="t">Medya tuşları burada kalsın</div><div class="d">Ses / play-pause uzak makineye gitmez</div></div><button class="switch" id="f_media_keys_local" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+            <div class="toggle-row"><div><div class="t">Win tuşu burada kalsın</div><div class="d">Başlat menüsü uzak makineye gitmez</div></div><button class="switch" id="f_local_win" role="switch" aria-checked="false" onclick="flip(this)"></button></div>
+            <div class="toggle-row"><div><div class="t">Alt+Tab burada kalsın</div><div class="d">Pencere değiştirici bu PC’de kalır</div></div><button class="switch" id="f_local_alt_tab" role="switch" aria-checked="false" onclick="flip(this)"></button></div>
+            <div class="toggle-row"><div><div class="t">Print Screen burada kalsın</div><div class="d">Ekran görüntüsü bu PC’de kalır</div></div><button class="switch" id="f_local_print_screen" role="switch" aria-checked="false" onclick="flip(this)"></button></div>
+            <div style="margin-top:8px">
+              <div class="t" style="font-weight:500">Ek yerel tuşlar</div>
+              <div class="d" style="color:var(--muted-fg);font-size:12px;margin:4px 0">Uzakdayken bu PC’ye gider. Örnek: f13, scrolllock</div>
+              <div class="keycaps" id="extraKeys"></div>
+              <button type="button" class="btn outline sm" id="extraKeyArm" onclick="armExtraKey()">Tuş ekle</button>
+            </div>
+            <div class="toggle-row"><div><div class="t">Adresleri gizle</div><div class="d">LAN IP bu pencerede maskelenir. Kopyala ve QR gerçek adresi tutar.</div></div><button class="switch" id="f_hide_addresses" role="switch" aria-checked="false" onclick="flip(this);applyMasks()"></button></div>
+            <div class="toggle-row"><div><div class="t">Tam ekran kilidi / oyun modu</div><div class="d">Oyun açıkken fare göreli gider, kenardan çıkmaz. Tray’den de açılır.</div></div><button class="switch" id="f_fullscreen_lock" role="switch" aria-checked="false" onclick="flip(this)"></button></div>
+            <div class="toggle-row"><div><div class="t">Yalnızca birincil monitör</div><div class="d">Kenar, sanal masaüstü yerine ana ekrana göre</div></div><button class="switch" id="f_edge_primary_only" role="switch" aria-checked="false" onclick="flip(this)"></button></div>
+            <div class="toggle-row"><div><div class="t">Yalnızca LAN</div><div class="d">Özel olmayan (VPN/WAN) adresleri reddet</div></div><button class="switch" id="f_lan_only" role="switch" aria-checked="false" onclick="flip(this)"></button></div>
+            <div class="toggle-row"><div><div class="t">Kilitte yerele dön</div><div class="d">Win+L veya kilit ekranı açılınca kontrol bu PC’de kalsın</div></div><button class="switch" id="f_return_on_lock" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+            <div class="row" style="gap:12px;margin-top:8px">
+              <label class="field" style="flex:1">Boşta yerele dön (sn) <span class="hint">0 = kapalı. Uzak ekrandayken fare/tuş yoksa</span><input type="number" id="f_idle_return_s" min="0" max="86400" oninput="markDirty()"></label>
+            </div>
+          <div class="land-wrap">
+            <div class="t" style="font-weight:500">Butonla geçince imleç nerede başlasın</div>
+            <div class="d" style="color:var(--muted-fg);font-size:12px;margin:4px 0 10px">Kısayol, Geç ve tray. Kenardan itince hâlâ o kenardan girer.</div>
+            <div class="land-grid" id="landGrid"></div>
+            <div class="land-extra">
+              <button type="button" class="btn outline sm" id="land_same" onclick="setLanding('same')">Aynı konum</button>
+              <button type="button" class="btn outline sm" id="land_custom" onclick="setLanding('custom')">Özel %</button>
+            </div>
+            <div class="row" id="landCustomRow" style="gap:12px;margin-top:8px;display:none">
+              <label class="field" style="flex:1">X % (sol → sağ)<input type="number" id="f_button_landing_x" min="0" max="100" step="1" oninput="cfg.button_landing='custom';syncLanding();markDirty()"></label>
+              <label class="field" style="flex:1">Y % (üst → alt)<input type="number" id="f_button_landing_y" min="0" max="100" step="1" oninput="cfg.button_landing='custom';syncLanding();markDirty()"></label>
+            </div>
+          </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-peers">
+      <div class="card">
+        <div class="card-h row">
+          <div><h2>Makineler</h2></div>
+          <button class="btn outline sm" onclick="addPeer()">+ Ekle</button>
+        </div>
+        <div class="card-b">
+          <div id="foundList"></div>
+          <div class="tbl-wrap">
+            <table id="peersTable"><thead><tr><th>Ad</th><th>Adres (ip:port)</th><th>Kenar</th><th>Sıra</th><th>Hassasiyet</th><th>Açık</th><th></th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="empty" id="peersEmpty" style="display:none">Henüz makine eklenmedi.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-phone">
+      <div class="card">
+        <div class="card-h"><h2>iPhone</h2></div>
+        <div class="card-b">
+          <div class="toggle-row"><div><div class="t">iPhone sayfası</div><div class="d">LAN portu <input type="number" id="f_phone_port" min="0" max="65535" style="width:80px;padding:2px 6px;display:inline-block" oninput="markDirty()"> (0 = kapalı) · <span id="phoneListen">durum…</span></div></div><button class="switch" id="f_phone" role="switch" aria-checked="true" onclick="flip(this)"></button></div>
+          <div class="phone-grid">
+            <div class="phone-qr" id="phoneQr"></div>
+            <div class="stack phone-meta">
+              <label class="field">Bu PC’nin Wi‑Fi adresi
+                <select id="phoneIp" onchange="showPhoneLink()"></select>
+              </label>
+              <label class="field">Safari’de aç <input type="text" id="phoneUrl" readonly></label>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <button class="btn outline sm" onclick="copyPhone()">Adresi kopyala</button>
+                <button class="btn outline sm" onclick="openPhone()">Bu PC’de aç</button>
+              </div>
+              <div id="qrChecks"></div>
+              <div id="qrWhy" class="muted" style="font-size:12px;line-height:1.45;margin-top:6px"></div>
+              <div style="margin-top:.85rem;padding-top:.85rem;border-top:1px solid var(--border)">
+                <div class="t" style="font-weight:600">PC’den iPhone’a</div>
+                <div class="d" style="color:var(--muted-fg);font-size:12px;margin:.2rem 0 .6rem">iPhone’da sayfa açık kalsın. Metin kopyalanır, dosyaya dokununca iner. Tepsi menüsünde de “Panoyu iPhone’a gönder” var.</div>
+                <button class="btn primary sm" type="button" onclick="pushClipboard()">Panodaki metni / dosyayı gönder</button>
+                <label class="field" style="margin-top:.7rem">ya da buraya yaz
+                  <textarea class="code" id="phonePushText" placeholder="iPhone’a gidecek metin"></textarea>
+                </label>
+                <label class="field">ya da dosya seç
+                  <input type="file" id="phonePushFiles" multiple>
+                </label>
+                <button class="btn outline sm" type="button" onclick="pushCustom()">Bunu gönder</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-pair">
+      <div class="card">
+        <div class="card-h"><h2>Eşleşme kodu</h2></div>
+        <div class="card-b">
+          <div class="grid">
+            <div class="stack col-6">
+              <label class="field">Bu makinenin kenarı (komşu bu kenardan girer)
+                <select id="invite_edge"></select>
+              </label>
+              <div class="row" style="gap:8px">
+                <button class="btn outline sm" onclick="makeInvite()">Kod üret</button>
+                <button class="btn outline sm" onclick="copyInvite()">Kopyala</button>
+              </div>
+              <div class="pair-view" id="inviteView">MC1.</div>
+              <textarea class="code" id="invite_code" readonly hidden placeholder="MC1.…"></textarea>
+              <div class="fresh"><i id="inviteFresh"></i></div>
+              <div class="muted" style="font-size:12px" id="inviteFreshLab">Kod üretince 60 sn taze görünür. Protokol değişmez.</div>
+              <div class="muted" style="font-size:12px" id="localIpHint"></div>
+            </div>
+            <div class="stack col-6">
+              <label class="field">Karşı makinenin kodunu yapıştır
+                <textarea class="code" id="pair_code" placeholder="MC1.…" oninput="showPairCells()"></textarea>
+              </label>
+              <div class="pair-view" id="pairCells" hidden></div>
+              <button class="btn primary sm" onclick="applyPair()">Bu makineye uygula</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-hotkeys">
+      <div class="card">
+        <div class="card-h row">
+          <div><h2>Kısayollar</h2></div>
+          <button class="btn outline sm" onclick="addHotkey()">+ Ekle</button>
+        </div>
+        <div class="card-b">
+          <div class="tbl-wrap">
+            <table id="hotkeysTable"><thead><tr><th style="width:40%">Tuşlar</th><th>Eylem</th><th></th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="empty" id="hotkeysEmpty" style="display:none">Kısayol yok.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-events">
+      <div class="card">
+        <div class="card-h row">
+          <div><h2>Olay günlüğü</h2></div>
+          <button class="btn outline sm" onclick="act('open-logs')">Klasörü aç</button>
+        </div>
+        <div class="card-b">
+          <div class="event-log" id="eventLog"><div class="empty">Henüz olay yok.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-about">
+      <div class="card">
+        <div class="card-h"><h2>Hakkında</h2><p class="desc" id="aboutVer">MouseCross</p></div>
+        <div class="card-b stack">
+          <div class="muted" style="font-size:13px">Protokol v2 — eski laptop’larla eşleşme bozulmaz. Windows only.</div>
+          <div class="muted" style="font-size:13px" id="updateHint">Karşı PC: aynı GitHub sayfasından Setup’ı indir, çift tıkla. UAC bir kez. Secret durur.</div>
+          <label class="field">Yapılandırma dosyası <input type="text" id="cfgPath" readonly></label>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button class="btn primary sm" id="updateBtn" onclick="openUpdate()">Güncelleme sayfasını aç</button>
+            <button class="btn outline sm" onclick="copyCfgPath()">Yolu kopyala</button>
+            <button class="btn outline sm" onclick="exportCfg()">Ayarları dışa aktar</button>
+            <button class="btn outline sm" onclick="act('open-logs')">Günlük klasörü</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer"><div class="inner">
+    <span class="msg" id="footerMsg"></span>
+    <button class="btn ghost" onclick="load(true)">Vazgeç</button>
+    <button class="btn primary" id="saveBtn" onclick="save()">Kaydet</button>
+  </div></div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const EDGES = [["left","Sol"],["right","Sağ"],["top","Üst"],["bottom","Alt"]];
+const LAND_CELLS = [
+  ["top-left","Sol üst"],["top","Üst"],["top-right","Sağ üst"],
+  ["left","Sol"],["center","Orta"],["right","Sağ"],
+  ["bottom-left","Sol alt"],["bottom","Alt"],["bottom-right","Sağ alt"],
+];
+const NAV_TITLES = {
+  "sec-status":"Ana sayfa","sec-general":"Ayarlar",
+  "sec-peers":"Makineler","sec-phone":"iPhone","sec-pair":"Eşleşme","sec-hotkeys":"Kısayollar",
+  "sec-events":"Günlük","sec-about":"Hakkında"
+};
+let snap = null, cfg = null, dirty = false;
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(msg, err){const t=$("#toast");t.textContent=msg;t.className="toast show"+(err?" err":"");clearTimeout(t._h);t._h=setTimeout(()=>t.className="toast",3200)}
+function markDirty(){dirty=true;$("#footerMsg").textContent="Kaydedilmemiş değişiklikler var"; document.querySelector(".footer")?.classList.add("dirty")}
+function flip(b){b.setAttribute("aria-checked",b.getAttribute("aria-checked")!=="true");markDirty()}
+const GLOW_STYLES = [
+  ["siri","linear-gradient(90deg,#337aff,#8c47ff,#f247b8,#ff7a48)","Siri"],
+  ["colourful","linear-gradient(90deg,#ff3264,#ff7828,#f032b4,#288cff)","Renkli"],
+  ["ocean","linear-gradient(90deg,#288cff,#6446ff,#1eb9aa)","Okyanus"],
+  ["sunset","linear-gradient(90deg,#ff7828,#ff3264,#ffb43c)","Günbatımı"],
+  ["mono","linear-gradient(90deg,#ebebeb,#969696,#ebebeb)","Mono"],
+  ["aurora","linear-gradient(90deg,#53dc91,#9572eb,#43c5b4)","Aurora"],
+];
+function hideOn(){
+  const sw = $("#f_hide_addresses");
+  if(sw) return sw.getAttribute("aria-checked")==="true";
+  return !!(cfg && cfg.hide_addresses);
+}
+function maskText(s){
+  if(!hideOn() || s==null) return s||"";
+  return String(s).replace(/\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g,"$1.$2.…");
+}
+function applyMasks(){
+  if(!snap) return;
+  const hb = $("#hintBanner");
+  if(hb && snap.hints && snap.hints.length) hb.textContent = maskText(snap.hints.join(" "));
+  const found = $("#foundList");
+  if(found){
+    const list = snap.discovered || [];
+    found.innerHTML = list.length ? list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Ekle</button></div>`).join("") : "";
+  }
+  $("#localIpHint").textContent = snap.local_ip
+    ? (`Bu PC'nin LAN IP'si: ${maskText(snap.local_ip)}`)
+    : "Yerel IP alınamadı (VPN LAN sharing kapalı olabilir).";
+  const sel = $("#phoneIp");
+  const links = snap.phone_links || [];
+  const prev = sel && sel.value;
+  if(sel){
+    sel.innerHTML = links.map(l=>{
+      const shown = hideOn() ? maskText(l.label && l.label!==l.ip ? l.label+" · "+l.ip : l.ip) : (l.label && l.label!==l.ip ? l.label+" · "+l.ip : l.ip);
+      return `<option value="${esc(l.ip)}">${esc(shown)}</option>`;
+    }).join("") || `<option value="">Wi‑Fi IP bulunamadı</option>`;
+    if(prev && links.some(l=>l.ip===prev)) sel.value = prev;
+  }
+  showPhoneLink();
+}
+function extraKeyName(e){
+  const k = (e.key||"").toLowerCase();
+  if(/^f([1-9]|1[0-9]|2[0-4])$/.test(k)) return k;
+  const map = {escape:"esc", " ":"space", arrowleft:"left", arrowup:"up", arrowright:"right", arrowdown:"down", scrolllock:"scrolllock", printscreen:"printscreen", pageup:"pageup", pagedown:"pagedown", insert:"ins", delete:"del"};
+  if(map[k]) return map[k];
+  if(k.length===1 && /[a-z0-9`\-=\[\];',.\\/]/.test(k)) return k;
+  return "";
+}
+function renderExtraKeys(){
+  const box = $("#extraKeys");
+  if(!box) return;
+  const list = (cfg && cfg.local_extra_keys) || [];
+  box.innerHTML = list.map((k,i)=>`<span class="keycap">${esc(k)}<button type="button" title="Sil" onclick="cfg.local_extra_keys.splice(${i},1);markDirty();renderExtraKeys()">✕</button></span>`).join("");
+}
+function armExtraKey(){
+  const btn = $("#extraKeyArm");
+  if(!btn) return;
+  btn.textContent = "Tuşu bas…";
+  const on = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const name = extraKeyName(e);
+    if(name){
+      if(!cfg.local_extra_keys) cfg.local_extra_keys = [];
+      if(!cfg.local_extra_keys.includes(name)) cfg.local_extra_keys.push(name);
+      markDirty();
+      renderExtraKeys();
+    }
+    window.removeEventListener("keydown", on, true);
+    btn.textContent = "Tuş ekle";
+  };
+  window.addEventListener("keydown", on, true);
+}
+function renderGlowStyles(){
+  const box = $("#glowStyles");
+  if(!box) return;
+  const cur = cfg.edge_glow_style || "siri";
+  box.innerHTML = GLOW_STYLES.map(([id,bg,lab])=>
+    `<button type="button" class="glow-chip ${cur===id?"on":""}" style="background:${bg}" title="${lab}" onclick="setGlowStyle('${id}')"></button>`
+  ).join("");
+}
+function setGlowStyle(id){
+  cfg.edge_glow_style = id;
+  renderGlowStyles();
+  markDirty();
+  playGlowPreview();
+}
+function playGlowPreview(){
+  const wrap = $("#glowPreview");
+  const bar = $("#glowPreviewBar");
+  if(!wrap || !bar) return;
+  const hit = GLOW_STYLES.find(s=>s[0]===(cfg.edge_glow_style||"siri")) || GLOW_STYLES[0];
+  bar.style.background = hit[1];
+  wrap.classList.remove("play");
+  void wrap.offsetWidth;
+  wrap.classList.add("play");
+  setTimeout(()=>wrap.classList.remove("play"), 1500);
+}
+function previewGlow(){
+  playGlowPreview();
+  act("test-glow");
+}
+function groupMc1(code){
+  const t = String(code||"").replace(/\s+/g,"");
+  if(!t) return "";
+  const rest = t.startsWith("MC1.") ? t.slice(4) : t;
+  const chunks = rest.match(/.{1,4}/g) || [];
+  return (t.startsWith("MC1.") ? "MC1. " : "") + chunks.join(" ");
+}
+function bareMc1(code){ return String(code||"").replace(/\s+/g,""); }
+function paintMc1(el, code){
+  if(!el) return;
+  const grouped = groupMc1(code);
+  if(!grouped){ el.textContent = "MC1."; return; }
+  el.innerHTML = grouped.split(" ").map(p=>`<span class="cell">${esc(p)}</span>`).join(" ");
+}
+function showInviteView(){
+  paintMc1($("#inviteView"), $("#invite_code").value);
+}
+function showPairCells(){
+  const raw = $("#pair_code").value;
+  const cells = $("#pairCells");
+  if(!cells) return;
+  const grouped = groupMc1(raw);
+  if(!grouped){ cells.hidden = true; cells.textContent = ""; return; }
+  cells.hidden = false;
+  paintMc1(cells, raw);
+}
+let inviteFreshUntil = 0;
+let inviteFreshTimer = 0;
+function startInviteFresh(){
+  inviteFreshUntil = Date.now() + 60000;
+  tickInviteFresh();
+}
+function tickInviteFresh(){
+  clearTimeout(inviteFreshTimer);
+  const bar = $("#inviteFresh");
+  const lab = $("#inviteFreshLab");
+  if(!bar || !lab) return;
+  const left = inviteFreshUntil - Date.now();
+  if(left <= 0){
+    bar.style.width = "0";
+    lab.textContent = "Süresi doldu — yenile. Kod hâlâ geçerli.";
+    return;
+  }
+  bar.style.width = (left/60000*100) + "%";
+  lab.textContent = Math.ceil(left/1000) + " sn taze";
+  inviteFreshTimer = setTimeout(tickInviteFresh, 200);
+}
+function toggleSecret(){const i=$("#f_secret");i.type=i.type==="password"?"text":"password"}
+function genSecret(){const a="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";const r=crypto.getRandomValues(new Uint8Array(24));$("#f_secret").value=[...r].map(b=>a[b%a.length]).join("");$("#f_secret").type="text";markDirty()}
+function toggleNav(){$("#sidebar").classList.toggle("open");$("#scrim").classList.toggle("show")}
+function closeNav(){$("#sidebar").classList.remove("open");$("#scrim").classList.remove("show")}
+const NAV_LEADS = {
+  "sec-status":"Komşuyu kenara bırak. Kısa tık o ekrana geçer.",
+  "sec-peers":"Her iki bilgisayar da diğerini listeler.",
+  "sec-phone":"Aynı Wi-Fi. Kodu Safari ile aç.",
+  "sec-general":"Kimlik, pano ve kenar geçişi.",
+  "sec-pair":"Kodu bir tarafta üret, diğerinde yapıştır.",
+  "sec-hotkeys":"Örnek: ctrl+alt+1, shift+mouse4, win+f9.",
+  "sec-events":"Son bağlantı ve geçişler.",
+  "sec-about":"Sürüm ve ayar dosyası."
+};
+function setNav(id){
+  if(!document.getElementById(id)?.classList.contains("section") || id==="sec-overview") id = "sec-status";
+  document.querySelectorAll(".section").forEach(s=>{
+    const on = s.id===id;
+    s.classList.toggle("on", on);
+    if(on){ s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); }
+  });
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+id));
+  const t = NAV_TITLES[id] || "Ana sayfa";
+  $("#pageTitle").textContent = t;
+  $("#crumbName").textContent = t;
+  const lead = $("#pageLead");
+  if(lead) lead.textContent = NAV_LEADS[id] || "";
+  if(location.hash !== "#"+id) history.replaceState(null, "", "#"+id);
+}
+
+async function act(action, peer){
+  const r = await fetch("/api/action",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,peer})});
+  if(!r.ok) toast("İşlem başarısız: "+await r.text(), true);
+  if(action==="restart"){toast("Yeniden başlatılıyor…");setTimeout(()=>location.reload(),2500)}
+  setTimeout(()=>load(false),150);
+}
+
+function renderStatus(){
+  const s = snap;
+  $("#subtitle").textContent = `${s.name} · v${s.version}`;
+  $("#sideFoot").textContent = s.encrypted ? "Şifreli bağlantı" : "Şifresiz";
+  const ctl = s.paused ? ["err","Durduruldu"] : s.control==="local" ? ["ok","Bu bilgisayar"] : s.control==="remote" ? ["warn", s.control_peer] : ["warn", s.control_peer+" burada"];
+  $("#badges").innerHTML = `<span class="badge ${ctl[0]}"><span class="dot ${s.paused?"":"on"}"></span>${esc(ctl[1])}</span>`;
+  $("#edgesBtn").textContent = "Kenar geçişi: " + (s.edges_enabled ? "açık" : "kapalı");
+  $("#pauseBtn").textContent = s.paused ? "▶ Geçişi aç" : "⏸ Geçişi durdur";
+  $("#pauseBtn").className = "btn sm " + (s.paused ? "primary" : "outline");
+  $("#gameBtn").textContent = "Oyun modu: " + (s.game_mode ? "açık" : "kapalı");
+  $("#gameBtn").className = "btn sm " + (s.game_mode ? "primary" : "outline");
+  $("#restartBanner").classList.toggle("show", !!s.restart_required);
+  $("#adminBanner").classList.toggle("show", s.elevated === false && !s.restart_required);
+  const hb = $("#hintBanner");
+  if (s.hints && s.hints.length){ hb.textContent = maskText(s.hints.join(" ")); hb.classList.add("show"); }
+  else { hb.classList.remove("show"); hb.textContent = ""; }
+  const remote = s.control !== "local";
+  $("#controlBar").classList.toggle("show", remote);
+  $("#controlBarText").textContent = s.control==="remote" ? (`Kontrol: ${s.control_peer}`) : (`${s.control_peer} bu ekranı kullanıyor`);
+
+  const live = s.peers.filter(p=>p.connected).length;
+  $("#statControl").textContent = s.control==="local" ? "Yerel" : (s.control_peer || "Uzak");
+  $("#statControlH").textContent = s.control==="local" ? "bu makine kontrol ediyor" : "uzak kontrol";
+  $("#statPeers").textContent = live + " / " + s.peers.length;
+  $("#statPeersH").textContent = s.peers.length ? (live+" bağlı") : "makine yok";
+  $("#statEnc").textContent = s.encrypted ? "Açık" : "Kapalı";
+  $("#statEncH").textContent = s.encrypted ? "ChaCha20-Poly1305" : "PSK boş";
+  $("#statMode").textContent = s.paused ? "Durduruldu" : (s.game_mode ? "Oyun" : "Normal");
+  $("#statModeH").textContent = s.edges_enabled ? "kenar geçişi açık" : "kenar geçişi kapalı";
+
+  const ps = $("#peerStatus");
+  if(!s.peers.length){ps.innerHTML=`<div class="empty">Henüz makine yok. Soldan Makineler’e geç.</div>`}
+  else ps.innerHTML = s.peers.map(p=>{
+    const age = p.connected ? (p.last_seen_ms==null ? " · canlı" : (p.last_seen_ms<1500 ? " · canlı" : ` · ${Math.round(p.last_seen_ms/1000)}s önce`)) : "";
+    const rtt = p.rtt_ms!=null ? ` · ${p.rtt_ms} ms` : "";
+    const err = (!p.connected && p.last_error) ? `<div class="err">${esc(p.last_error)}</div>` : "";
+    const slot = (p.slot||0) ? ` · sıra ${p.slot}` : "";
+    return `
+    <div class="peer-status">
+      <div class="row"><span class="dot ${p.connected?"on":""}"></span>
+        <div><div class="name">${esc(p.name)}</div><div class="meta">${EDGES.find(e=>e[0]===p.edge)?.[1]||""}${slot}${p.connected?" · bağlı":" · yok"}${rtt}${age}</div>${err}</div></div>
+      <button class="btn sm ${s.control_peer===p.name?"primary":"outline"}" ${(p.connected && !s.paused)?"":"disabled"} onclick="act('switch','${esc(p.name)}')">${s.paused?"Durduruldu":(s.control_peer===p.name?"Aktif":"Geç")}</button>
+    </div>`;
+  }).join("");
+
+  const xf = s.transfer;
+  const xbox = $("#xfer");
+  if (xbox) {
+    if (xf && xf.total > 0) {
+      xbox.style.display = "block";
+      const pct = Math.max(0, Math.min(100, Math.round(100 * xf.sent / xf.total)));
+      $("#xferLabel").textContent = `${xf.label} · ${pct}%`;
+      $("#xferBar").style.width = pct + "%";
+    } else xbox.style.display = "none";
+  }
+  window._phoneLinks = s.phone_links || [];
+  const ls = $("#phoneListen");
+  if (ls) {
+    ls.textContent = s.phone_listening ? "dinliyor" : (s.config && s.config.phone ? "kapalı — Kaydet + yeniden başlat" : "kapalı");
+    ls.style.color = s.phone_listening ? "var(--ok-fg)" : "var(--err-fg)";
+  }
+  applyMasks();
+  renderLayout(s);
+  if(s.screen) $("#screenInfo").textContent = `Sanal ekran: ${s.screen[2]}×${s.screen[3]} @ (${s.screen[0]}, ${s.screen[1]}) · ${s.config_path}`;
+  $("#cfgPath").value = s.config_path || "";
+  $("#aboutVer").textContent = `MouseCross v${s.version}`;
+  window._updateUrl = s.update_url || "https://github.com/Arda07k/mousecross/releases/latest";
+  const ev = $("#eventLog");
+  if (s.events && s.events.length) ev.innerHTML = s.events.map(t=>`<div>${esc(t)}</div>`).join("");
+  else ev.innerHTML = `<div class="empty">Henüz olay yok.</div>`;
+}
+
+function renderForm(){
+  $("#f_name").value = cfg.name; $("#f_listen").value = cfg.listen; $("#f_secret").value = cfg.secret||"";
+  $("#f_ui_port").value = cfg.ui_port;
+  for(const k of ["clipboard","clipboard_files","clipboard_images","edge_switching","emergency_hotkey","media_keys_local","fullscreen_lock","edge_primary_only","lan_only","phone","return_on_lock","switch_beep","edge_glow","local_win","local_alt_tab","local_print_screen","hide_addresses"]) $("#f_"+k).setAttribute("aria-checked", !!cfg[k]);
+  $("#f_idle_return_s").value = cfg.idle_return_s ?? 0;
+  $("#f_edge_glow_ms").value = cfg.edge_glow_ms ?? 1500;
+  $("#f_edge_glow_spread").value = cfg.edge_glow_spread ?? 110;
+  renderGlowStyles();
+  renderExtraKeys();
+  $("#f_clipboard_files_max_mb").value = cfg.clipboard_files_max_mb ?? 256;
+  $("#f_edge_dwell_ms").value = cfg.edge_dwell_ms ?? 180;
+  $("#f_edge_corner_px").value = cfg.edge_corner_px ?? 8;
+  $("#f_phone_port").value = cfg.phone_port ?? 24951;
+  $("#f_button_landing_x").value = Math.round((cfg.button_landing_x ?? 0.5)*100);
+  $("#f_button_landing_y").value = Math.round((cfg.button_landing_y ?? 0.5)*100);
+  renderLanding();
+  const ie = $("#invite_edge");
+  ie.innerHTML = EDGES.map(e=>`<option value="${e[0]}">${e[1]}</option>`).join("");
+  ie.value = cfg.peers[0]?.edge || "right";
+  renderPeers(); renderHotkeys();
+  applyMasks();
+}
+function renderPeers(){
+  const tb = $("#peersTable tbody");
+  tb.innerHTML = cfg.peers.map((p,i)=>`<tr>
+    <td><input type="text" value="${esc(p.name)}" oninput="cfg.peers[${i}].name=this.value;markDirty();renderHotkeys()"></td>
+    <td><input type="text" value="${esc(p.addr)}" placeholder="192.168.1.20:24900" oninput="cfg.peers[${i}].addr=this.value;markDirty()"></td>
+    <td><select onchange="cfg.peers[${i}].edge=this.value;markDirty()">${EDGES.map(e=>`<option value="${e[0]}" ${p.edge===e[0]?"selected":""}>${e[1]}</option>`).join("")}</select></td>
+    <td><input type="number" min="0" max="8" step="1" value="${p.slot||0}" oninput="cfg.peers[${i}].slot=parseInt(this.value,10)||0;markDirty()" style="width:52px"></td>
+    <td><input type="number" min="0.25" max="4" step="0.05" value="${p.sensitivity??1}" oninput="cfg.peers[${i}].sensitivity=parseFloat(this.value)||1;markDirty()"></td>
+    <td><button class="switch" role="switch" aria-checked="${p.enabled!==false}" onclick="cfg.peers[${i}].enabled=this.getAttribute('aria-checked')!=='true';this.setAttribute('aria-checked',cfg.peers[${i}].enabled);markDirty()"></button></td>
+    <td><button class="btn ghost icon" title="Sil" onclick="if(confirm('Bu makineyi sil?')){cfg.peers.splice(${i},1);markDirty();renderPeers();renderHotkeys()}">✕</button></td></tr>`).join("");
+  $("#peersEmpty").style.display = cfg.peers.length ? "none":"block";
+}
+function addPeer(){
+  const used = new Set(cfg.peers.map(p=>p.edge));
+  const edge = EDGES.map(e=>e[0]).find(e=>!used.has(e)) || "right";
+  const slot = cfg.peers.some(p=>p.edge===edge) ? Math.max(...cfg.peers.filter(p=>p.edge===edge).map(p=>p.slot||0)) + 1 : 0;
+  cfg.peers.push({name:"", addr:"", edge, slot, sensitivity:1, enabled:true}); markDirty(); renderPeers();
+}
+function actionOptions(sel){
+  const base=[["local","Bu bilgisayara dön"],["next","Sonraki ekran"],["prev","Önceki ekran"],["toggle-edges","Kenar geçişini aç/kapat"],["toggle-pause","Geçişi durdur/aç"],["toggle-game","Oyun modunu aç/kapat"],["unstick","Takılı tuşları bırak"]];
+  const sw = cfg.peers.filter(p=>p.name).map(p=>[`switch:${p.name}`,`${p.name} ekranına geç`]);
+  return [...base,...sw].map(o=>`<option value="${esc(o[0])}" ${sel===o[0]?"selected":""}>${esc(o[1])}</option>`).join("");
+}
+function renderHotkeys(){
+  const tb = $("#hotkeysTable tbody");
+  tb.innerHTML = cfg.hotkeys.map((h,i)=>`<tr>
+    <td><input type="text" value="${esc(h.keys)}" placeholder="ctrl+alt+1" oninput="cfg.hotkeys[${i}].keys=this.value;markDirty()"></td>
+    <td><select onchange="cfg.hotkeys[${i}].action=this.value;markDirty()">${actionOptions(h.action)}</select></td>
+    <td><button class="btn ghost icon" title="Sil" onclick="cfg.hotkeys.splice(${i},1);markDirty();renderHotkeys()">✕</button></td></tr>`).join("");
+  $("#hotkeysEmpty").style.display = cfg.hotkeys.length ? "none":"block";
+}
+function addHotkey(){cfg.hotkeys.push({keys:"", action:"next"});markDirty();renderHotkeys()}
+
+function renderLanding(){
+  const cur = cfg.button_landing || "center";
+  $("#landGrid").innerHTML = LAND_CELLS.map(([id,lab])=>
+    `<button type="button" class="land-cell ${cur===id?"on":""}" onclick="setLanding('${id}')">${lab}</button>`
+  ).join("");
+  $("#land_same").className = "btn sm "+(cur==="same"?"primary":"outline");
+  $("#land_custom").className = "btn sm "+(cur==="custom"?"primary":"outline");
+  $("#landCustomRow").style.display = cur==="custom" ? "flex" : "none";
+}
+function setLanding(id){
+  cfg.button_landing = id;
+  if(id!=="custom" && id!=="same"){
+    const map={center:[50,50],"top-left":[0,0],top:[50,0],"top-right":[100,0],left:[0,50],right:[100,50],"bottom-left":[0,100],bottom:[50,100],"bottom-right":[100,100]};
+    if(map[id]){ $("#f_button_landing_x").value=map[id][0]; $("#f_button_landing_y").value=map[id][1]; }
+  }
+  renderLanding(); markDirty();
+}
+function syncLanding(){ cfg.button_landing_x = Math.min(1,Math.max(0,(parseFloat($("#f_button_landing_x").value)||0)/100)); cfg.button_landing_y = Math.min(1,Math.max(0,(parseFloat($("#f_button_landing_y").value)||0)/100)); }
+
+function collect(){
+  const sw = k => $("#f_"+k).getAttribute("aria-checked")==="true";
+  syncLanding();
+  return {...cfg,
+    name: $("#f_name").value.trim(), listen: $("#f_listen").value.trim(), secret: $("#f_secret").value,
+    ui_port: parseInt($("#f_ui_port").value||"0",10),
+    clipboard: sw("clipboard"),
+    clipboard_files: sw("clipboard_files"),
+    clipboard_images: sw("clipboard_images"),
+    clipboard_files_max_mb: Math.max(1, parseInt($("#f_clipboard_files_max_mb").value||"256",10)),
+    edge_switching: sw("edge_switching"),
+    emergency_hotkey: sw("emergency_hotkey"),
+    media_keys_local: sw("media_keys_local"),
+    fullscreen_lock: sw("fullscreen_lock"),
+    edge_primary_only: sw("edge_primary_only"),
+    lan_only: sw("lan_only"),
+    edge_dwell_ms: Math.max(0, parseInt($("#f_edge_dwell_ms").value||"0",10)),
+    edge_corner_px: Math.max(0, parseInt($("#f_edge_corner_px").value||"8",10)),
+    phone: sw("phone"),
+    phone_port: Math.max(0, parseInt($("#f_phone_port").value||"24951",10)),
+    return_on_lock: sw("return_on_lock"),
+    idle_return_s: Math.max(0, parseInt($("#f_idle_return_s").value||"0",10)),
+    switch_beep: sw("switch_beep"),
+    edge_glow: sw("edge_glow"),
+    edge_glow_ms: Math.min(6000, Math.max(400, parseInt($("#f_edge_glow_ms").value||"1500",10))),
+    edge_glow_spread: Math.min(280, Math.max(24, parseInt($("#f_edge_glow_spread").value||"110",10))),
+    edge_glow_style: cfg.edge_glow_style || "siri",
+    edge_glow_react: false,
+    edge_resistance: false,
+    local_win: sw("local_win"),
+    local_alt_tab: sw("local_alt_tab"),
+    local_print_screen: sw("local_print_screen"),
+    local_extra_keys: (cfg.local_extra_keys||[]).map(k=>String(k).trim()).filter(Boolean),
+    hide_addresses: sw("hide_addresses"),
+    button_landing: cfg.button_landing || "center",
+    button_landing_x: Math.min(1, Math.max(0, (parseFloat($("#f_button_landing_x").value)||0)/100)),
+    button_landing_y: Math.min(1, Math.max(0, (parseFloat($("#f_button_landing_y").value)||0)/100)),
+    peers: cfg.peers.map(p=>({...p,name:p.name.trim(),addr:p.addr.trim(),sensitivity:Math.min(4,Math.max(0.25,+(p.sensitivity||1))),enabled:p.enabled!==false})),
+    hotkeys: cfg.hotkeys.map(h=>({keys:h.keys.trim(),action:h.action})),
+  };
+}
+function openUpdate(){
+  act("open-update");
+  const u = window._updateUrl;
+  if(u) window.open(u, "_blank");
+}
+async function copyCfgPath(){
+  const v=$("#cfgPath").value.trim();
+  if(!v){toast("Yol yok", true); return}
+  try{ await navigator.clipboard.writeText(v); toast("Yol kopyalandı"); }
+  catch(e){ toast("Kopyalanamadı", true); }
+}
+function exportCfg(){
+  if(!cfg){toast("Önce yüklenmeli", true); return}
+  const blob=new Blob([JSON.stringify(collect(),null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="mousecross-config.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Ayarlar indirildi");
+}
+function mountQr(el, svg){
+  if(!el) return;
+  const raw = svg || "";
+  const at = raw.indexOf("<svg");
+  if(at < 0){
+    el.innerHTML = `<div class="empty" style="padding:20px">Sayfa kapalı veya Wi‑Fi IP yok</div>`;
+    return;
+  }
+  el.innerHTML = raw.slice(at);
+}
+function showPhoneLink(){
+  const links = window._phoneLinks || [];
+  const ip = $("#phoneIp") ? $("#phoneIp").value : "";
+  const hit = links.find(l=>l.ip===ip) || links[0];
+  const realUrl = hit ? hit.url : (snap && snap.phone_url || "");
+  const urlEl = $("#phoneUrl");
+  if(urlEl){
+    urlEl.dataset.real = realUrl;
+    urlEl.value = maskText(realUrl);
+  }
+  mountQr($("#phoneQr"), (hit && hit.qr) || (snap && snap.phone_qr) || "");
+  const box = $("#qrChecks");
+  if (!box || !snap) return;
+  const addr = (hit && hit.ip) || "";
+  const listening = !!snap.phone_listening;
+  const home = /^192\.168\.\d+\.\d+$/.test(addr) || /^10\.\d+\.\d+\.\d+$/.test(addr) || /^172\.(1[6-9]|2\d|3[01])\./.test(addr);
+  const virtual = addr.startsWith("192.168.64.") || addr.startsWith("192.168.234.");
+  const fw = !!snap.phone_firewall;
+  const row = (ok, text) => `<div class="chk ${ok?"ok":"bad"}"><i></i>${text}</div>`;
+  box.innerHTML = row(listening, listening ? "Dinliyor" : "Dinlemiyor")
+    + row(home && !virtual, addr ? maskText(addr) : "Adres yok")
+    + row(fw, fw ? "Güvenlik duvarı açık" : "Güvenlik duvarı kuralı yok");
+  const why = $("#qrWhy");
+  if (!listening) why.textContent = "Sayfa kapalı. iPhone anahtarını açıp Kaydet, sonra yeniden başlat.";
+  else if (!addr || virtual || !home) why.textContent = "Adres ev ağın olmalı (192.168.1…). 192.168.64 VMware adresine telefon ulaşamaz.";
+  else if (!fw) why.textContent = "Güvenlik duvarı 24951 kapısını kapatıyor. Kurulumu bir kez yönetici olarak çalıştır.";
+  else why.textContent = "";
+}
+async function copyPhone(){
+  const el=$("#phoneUrl");
+  const v=(el && (el.dataset.real||el.value)||"").trim();
+  if(!v){toast("iPhone sayfası kapalı veya IP yok", true); return}
+  try{ await navigator.clipboard.writeText(v); toast("Adres kopyalandı"); }
+  catch(e){ toast("Kopyalanamadı", true); }
+}
+function openPhone(){ const el=$("#phoneUrl"); const v=(el && (el.dataset.real||el.value)||"").trim(); if(v) location.href=v; }
+async function pushClipboard(){
+  try{
+    const r = await fetch("/api/phone-push",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({clipboard:true})});
+    const j = await r.json();
+    toast(j.summary||"Gönderilemedi", !j.ok);
+  }catch(e){ toast("Sunucuya ulaşılamadı", true); }
+}
+async function pushCustom(){
+  const text = $("#phonePushText").value;
+  const files = $("#phonePushFiles").files;
+  try{
+    let j;
+    if(files && files.length){
+      const fd = new FormData();
+      fd.append("text", text);
+      for(const f of files) fd.append("file", f, f.name);
+      const r = await fetch("/api/phone-push-files",{method:"POST",body:fd});
+      j = await r.json();
+    }else{
+      const r = await fetch("/api/phone-push",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({clipboard:false,text})});
+      j = await r.json();
+    }
+    toast(j.summary||"Gönderilemedi", !j.ok);
+  }catch(e){ toast("Sunucuya ulaşılamadı", true); }
+}
+
+async function makeInvite(){
+  try{
+    const r = await fetch("/api/invite",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({edge:$("#invite_edge").value})});
+    const j = await r.json();
+    if(!j.ok){toast(j.error||"Kod üretilemedi", true); return}
+    $("#invite_code").value = j.code||"";
+    showInviteView();
+    startInviteFresh();
+    toast("Eşleşme kodu hazır. Karşı makinede yapıştır.");
+  }catch(e){toast("Sunucuya ulaşılamadı", true)}
+}
+async function copyInvite(){
+  const v = $("#invite_code").value.trim();
+  if(!v){ await makeInvite(); }
+  const code = $("#invite_code").value.trim();
+  if(!code) return;
+  try{ await navigator.clipboard.writeText(code); toast("Kod kopyalandı"); }
+  catch(e){ toast("Kopyalanamadı — kodu elle seç", true); }
+}
+async function applyPair(){
+  const code = bareMc1($("#pair_code").value);
+    if(!code){window._fromSetup=false; toast("Önce kodu yapıştır", true); return}
+  try{
+    const r = await fetch("/api/pair",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code})});
+    const j = await r.json();
+    if(!j.ok){window._fromSetup=false; toast(j.error||"Eşleşme uygulanamadı", true); return}
+    dirty=false;
+    await load(true);
+    if(window._fromSetup){
+      window._fromSetup = false;
+      window._setupRestart = !!j.restart_required;
+      toast("Eşleşti. Bağlantı ekranını açınca uygulanır.");
+      setupGo(3);
+      return;
+    }
+    toast(j.restart_required ? "Eşlendi. Secret değiştiyse yeniden başlat." : "Eşlendi ve uygulandı.");
+    if(j.restart_required) setTimeout(()=>act("restart"), 600);
+  }catch(e){window._fromSetup=false; toast("Sunucuya ulaşılamadı", true)}
+}
+async function save(opts){
+  const quiet = opts && opts.quiet;
+  const btn=$("#saveBtn"); btn.disabled=true;
+  try{
+    const r = await fetch("/api/config",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(collect())});
+    const j = await r.json();
+    if(!j.ok){toast(j.error||"Kaydedilemedi", true); return false}
+    dirty=false; $("#footerMsg").textContent="Kaydedildi"; document.querySelector(".footer")?.classList.remove("dirty");
+    if(!quiet) toast(j.restart_required ? "Kaydedildi. Ağ ayarları için yeniden başlatma gerekiyor." : "Kaydedildi ve uygulandı.");
+    await load(true);
+    return true;
+  }catch(e){toast("Sunucuya ulaşılamadı", true); return false}
+  finally{btn.disabled=false}
+}
+let layoutDragging = false;
+function layoutPeers(s){
+  return (s.peers||[]).map(p=>{
+    const c = cfg && cfg.peers.find(x=>x.name===p.name);
+    return c ? {...p, edge:c.edge} : p;
+  });
+}
+const ICON_MONITOR = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>`;
+const ICON_LAPTOP = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18l-2-4H5z"/></svg>`;
+function layoutEdgeAt(x, y){
+  const L = $("#layout");
+  if(!L || !L.dataset.union) return null;
+  const r = L.getBoundingClientRect();
+  if(x<r.left || x>r.right || y<r.top || y>r.bottom) return null;
+  const [ul,ut,ur,ub] = JSON.parse(L.dataset.union);
+  const fx = (x-r.left)/r.width, fy = (y-r.top)/r.height;
+  const cx = (ul+ur)/2, cy = (ut+ub)/2;
+  const dx = (fx-cx)/Math.max(.01,(ur-ul)/2), dy = (fy-cy)/Math.max(.01,(ub-ut)/2);
+  if(Math.max(Math.abs(dx),Math.abs(dy))<.5) return null;
+  return Math.abs(dx)>=Math.abs(dy) ? (dx<0?"left":"right") : (dy<0?"top":"bottom");
+}
+function monitorLabel(m, mons){
+  if(m.internal) return "Laptop";
+  if(mons.some(x=>x.internal)) return "Monitör";
+  return m.primary ? "Ana ekran" : "Ekran";
+}
+function renderLayout(s){
+  if(layoutDragging) return;
+  const L = $("#layout");
+  if(!L) return;
+  const peers = layoutPeers(s);
+  const groups = {left:[], right:[], top:[], bottom:[]};
+  for (const p of peers) if (groups[p.edge]) groups[p.edge].push(p);
+  for (const k of Object.keys(groups)) groups[k].sort((a,b)=>(a.slot||0)-(b.slot||0));
+  const mons = (s.monitors && s.monitors.length) ? s.monitors : [{x:0,y:0,w:1920,h:1080,internal:false,primary:true}];
+  const minx = Math.min(...mons.map(m=>m.x)), miny = Math.min(...mons.map(m=>m.y));
+  const maxx = Math.max(...mons.map(m=>m.x+m.w)), maxy = Math.max(...mons.map(m=>m.y+m.h));
+  const bw = Math.max(1, maxx-minx), bh = Math.max(1, maxy-miny);
+  const unitW = mons.reduce((a,m)=>a+m.w,0)/mons.length, unitH = mons.reduce((a,m)=>a+m.h,0)/mons.length;
+  const gap = unitW*0.07, pad = unitW*0.09;
+  const tileW = unitW*0.56, tileH = unitH*0.62;
+  const depth = {left:tileW, right:tileW, top:tileH, bottom:tileH};
+  const reach = (e) => groups[e].length ? gap + depth[e] : 0;
+  const x0 = minx - reach("left") - pad, x1 = maxx + reach("right") + pad;
+  const y0 = miny - reach("top") - pad, y1 = maxy + reach("bottom") + pad*1.9;
+  const spanX = Math.max(1, x1-x0), spanY = Math.max(1, y1-y0);
+  const box = (x,y,w,h) => `left:${((x-x0)/spanX)*100}%;top:${((y-y0)/spanY)*100}%;width:${(w/spanX)*100}%;height:${(h/spanY)*100}%`;
+  L.style.aspectRatio = `${spanX} / ${spanY}`;
+  L.dataset.union = JSON.stringify([(minx-x0)/spanX, (miny-y0)/spanY, (maxx-x0)/spanX, (maxy-y0)/spanY]);
+  let h = "";
+  const ordered = mons.slice().sort((a,b)=>a.x-b.x || a.y-b.y);
+  const inset = unitW*0.012;
+  for (const m of ordered) {
+    const label = monitorLabel(m, mons);
+    const icon = m.internal ? ICON_LAPTOP : ICON_MONITOR;
+    h += `<div class="mon${m.primary?" primary":""}${s.control==="local"?" live":""}" style="${box(m.x+inset,m.y+inset,m.w-inset*2,m.h-inset*2)}">${icon}<b>${esc(label)}</b><span>${m.w}×${m.h}${m.primary?" · ana":""}</span></div>`;
+  }
+  h += `<div class="mon-group" style="${box(minx, maxy+pad*.35, bw, pad*1.1)}"><span>${esc(s.name)}</span></div>`;
+  const facing = (edge) => {
+    const pick = edge==="left" ? ordered.filter(m=>m.x===minx) : edge==="right" ? ordered.filter(m=>m.x+m.w===maxx)
+      : edge==="top" ? ordered.filter(m=>m.y===miny) : ordered.filter(m=>m.y+m.h===maxy);
+    return pick[0] || ordered[0];
+  };
+  for(const [edge, label] of EDGES){
+    const list = groups[edge] || [];
+    if(!list.length){
+      const zone = edge==="left" ? [x0, miny, minx-x0-gap*.4, bh] : edge==="right" ? [maxx+gap*.4, miny, x1-maxx-gap*.4, bh]
+        : edge==="top" ? [minx, y0, bw, miny-y0-gap*.4] : [minx, maxy+gap*.4, bw, pad*.9];
+      h += `<div class="slot ${edge} empty" data-edge="${edge}" style="${box(...zone)}"><span class="slot-hint">${label}</span></div>`;
+      continue;
+    }
+    const m = facing(edge);
+    const n = list.length;
+    const horiz = edge==="left" || edge==="right";
+    const along = horiz ? Math.min(tileH, (m.h - gap*(n-1))/n) : Math.min(tileW, (m.w - gap*(n-1))/n);
+    const total = along*n + gap*(n-1);
+    const start = horiz ? m.y + (m.h-total)/2 : m.x + (m.w-total)/2;
+    const zone = horiz ? [edge==="left" ? minx-gap-tileW : maxx+gap, miny, tileW, bh]
+      : [minx, edge==="top" ? miny-gap-tileH : maxy+gap, bw, tileH];
+    let tiles = "";
+    list.forEach((p,i)=>{
+      const pos = start + i*(along+gap);
+      const r = horiz ? [zone[0], pos, tileW, along] : [pos, zone[1], along, tileH];
+      const on = s.control_peer===p.name;
+      const st = !p.enabled ? "kapalı" : p.connected ? (p.rtt_ms!=null ? `${p.rtt_ms} ms` : "bağlı") : "bağlı değil";
+      const cls = ["dev", p.connected?"ok":"off", on?"active":""].join(" ");
+      tiles += `<div class="${cls}" data-peer="${esc(p.name)}" role="button" tabindex="0" title="Sürükle: kenarı değiştir · Tıkla: o ekrana geç" style="${box(...r)}">${ICON_LAPTOP}<b>${esc(p.name)}</b><span><i></i>${esc(st)}</span></div>`;
+    });
+    h += `<div class="slot ${edge}" data-edge="${edge}" style="${box(...zone)}"></div>${tiles}`;
+  }
+  if(L._html !== h){ L.innerHTML = h; L._html = h; }
+  const note = $("#layoutNote");
+  if(note){
+    const OPP = {left:"sağ", right:"sol", top:"alt", bottom:"üst"};
+    const parts = EDGES.filter(([e])=>groups[e].length).map(([e,label])=>{
+      const names = groups[e].map(p=>p.name).join(", ");
+      return `${label} kenardan ${names} açılır; orada bu bilgisayar ${OPP[e]} kenarda olmalı.`;
+    });
+    note.textContent = parts.length ? parts.join(" ") + " Kutuyu başka kenara sürükleyebilirsin." : "Komşuyu durduğu kenara sürükle.";
+  }
+}
+const EDGE_LABEL = Object.fromEntries(EDGES);
+async function applyEdgeMove(name, edge){
+  if(!cfg) return;
+  const peer = cfg.peers.find(p=>p.name===name);
+  if(!peer || peer.edge===edge) return;
+  const others = cfg.peers.filter(p=>p!==peer && p.edge===edge);
+  const prev = peer.edge;
+  const prevSlot = peer.slot||0;
+  peer.edge = edge;
+  peer.slot = others.length ? Math.max(...others.map(p=>p.slot||0)) + 1 : 0;
+  renderPeers();
+  const label = EDGE_LABEL[edge] || edge;
+  const msg = others.length ? `${name} ${label.toLowerCase()} kenarda ${others[0].name} ile üst üste` : `${name} ${label.toLowerCase()} kenara alındı`;
+  if(dirty){
+    markDirty();
+    renderStatus();
+    toast(msg + ". Uygulamak için Kaydet.");
+    return;
+  }
+  const ok = await save({quiet:true});
+  if(!ok){
+    peer.edge = prev;
+    peer.slot = prevSlot;
+    renderPeers();
+    if(snap) renderStatus();
+  }
+  toast(ok ? msg : "Kenar kaydedilemedi", !ok);
+}
+let layoutDrag = null;
+function clearSlotOver(){
+  document.querySelectorAll(".slot.over").forEach(el=>el.classList.remove("over"));
+}
+document.addEventListener("pointerdown", e=>{
+  const tile = e.target.closest && (e.target.closest("[data-peer]") || e.target.closest(".screen.peer"));
+  if(!tile || e.button!==0) return;
+  const name = tile.getAttribute("data-peer");
+  if(!name) return;
+  layoutDrag = {name, x:e.clientX, y:e.clientY, moved:false, pointer:e.pointerId, edge:null, ghost:null};
+  layoutDragging = true;
+  tile.setPointerCapture(e.pointerId);
+});
+document.addEventListener("pointermove", e=>{
+  if(!layoutDrag || e.pointerId!==layoutDrag.pointer) return;
+  const dx = e.clientX-layoutDrag.x, dy = e.clientY-layoutDrag.y;
+  if(!layoutDrag.moved && dx*dx+dy*dy<36) return;
+  if(!layoutDrag.moved){
+    layoutDrag.moved = true;
+    document.body.classList.add("layout-dragging");
+    const g = document.createElement("div");
+    g.className = "drag-ghost";
+    g.textContent = layoutDrag.name;
+    document.body.appendChild(g);
+    layoutDrag.ghost = g;
+  }
+  layoutDrag.ghost.style.left = e.clientX+"px";
+  layoutDrag.ghost.style.top = e.clientY+"px";
+  layoutDrag.edge = layoutEdgeAt(e.clientX, e.clientY);
+  clearSlotOver();
+  const slot = layoutDrag.edge && document.querySelector(`#layout .slot[data-edge="${layoutDrag.edge}"]`);
+  if(slot) slot.classList.add("over");
+});
+function endLayoutDrag(e){
+  if(!layoutDrag || e.pointerId!==layoutDrag.pointer) return;
+  const d = layoutDrag;
+  const dx = e.clientX-d.x, dy = e.clientY-d.y;
+  if(!d.moved && dx*dx+dy*dy>=36){
+    d.edge = layoutEdgeAt(e.clientX, e.clientY);
+    d.moved = true;
+  }
+  layoutDrag = null;
+  layoutDragging = false;
+  document.body.classList.remove("layout-dragging");
+  if(d.ghost) d.ghost.remove();
+  clearSlotOver();
+  if(!d.moved){
+    const p = snap && (snap.peers||[]).find(x=>x.name===d.name);
+    if(p && p.connected && !snap.paused) act("switch", d.name);
+    return;
+  }
+  if(d.edge) applyEdgeMove(d.name, d.edge);
+  else if(snap) renderStatus();
+}
+document.addEventListener("pointerup", endLayoutDrag);
+document.addEventListener("pointercancel", endLayoutDrag);
+async function load(resetForm){
+  try{
+    const r = await fetch("/api/state"); snap = await r.json();
+    renderStatus();
+    if(resetForm || !cfg){ cfg = JSON.parse(JSON.stringify(snap.config)); dirty=false; $("#footerMsg").textContent=""; document.querySelector(".footer")?.classList.remove("dirty"); renderForm(); }
+    if(setupNeeded() && !document.body.classList.contains("setup-on")) openSetup();
+  }catch(e){ $("#subtitle").textContent="MouseCross çalışmıyor gibi görünüyor"; }
+}
+let setupEdge = "right";
+function setupNeeded(){
+  if(cfg && (cfg.peers||[]).length) return false;
+  return localStorage.getItem("mc-setup-done")!=="1";
+}
+function openSetup(){
+  document.body.classList.add("setup-on");
+  $("#setup").hidden = false;
+  fillSetup();
+  setupGo(1);
+}
+function closeSetup(done){
+  if(done) localStorage.setItem("mc-setup-done","1");
+  document.body.classList.remove("setup-on");
+  $("#setup").hidden = true;
+}
+function fillSetup(){
+  if(!cfg) return;
+  const n = $("#setupName");
+  if(n && !n.value) n.value = cfg.name || "";
+  const ip = snap && snap.local_ip;
+  $("#setupIp").textContent = ip ? ("Bu PC’nin adresi: "+maskText(ip)) : "Wi-Fi adresi henüz yok. Aynı ağa bağlanıp sayfayı yenile.";
+}
+function setupGo(step){
+  for(const id of ["setup1","setup2","setup3"]){
+    const el = document.getElementById(id);
+    if(el) el.hidden = id !== "setup"+step;
+  }
+  document.querySelectorAll("#setupSteps span").forEach(s=>{
+    s.classList.toggle("on", s.getAttribute("data-s")===String(step));
+  });
+}
+async function setupNext(step){
+  if(step===2){
+    const name = $("#setupName").value.trim();
+    if(!name){ toast("Bu bilgisayara bir ad ver", true); return; }
+    if(cfg && cfg.name !== name){
+      cfg.name = name;
+      $("#f_name").value = name;
+      await save();
+    }
+    $("#setupChoice").hidden = false;
+    $("#setupHost").hidden = true;
+    $("#setupJoin").hidden = true;
+    $("#setupHostNext").hidden = true;
+  }
+  setupGo(step);
+}
+function setupMode(mode){
+  $("#setupChoice").hidden = true;
+  $("#setupHost").hidden = mode!=="host";
+  $("#setupJoin").hidden = mode!=="join";
+  $("#setupHostNext").hidden = mode!=="host";
+}
+function pickEdge(edge){
+  setupEdge = edge;
+  document.querySelectorAll("[data-edge]").forEach(b=>b.classList.toggle("on", b.getAttribute("data-edge")===edge));
+}
+async function setupMakeCode(){
+  const name = $("#setupName").value.trim();
+  if(name && cfg && cfg.name !== name){
+    cfg.name = name;
+    $("#f_name").value = name;
+    await save();
+  }
+  const edge = $("#invite_edge");
+  if(edge) edge.value = setupEdge;
+  await makeInvite();
+  $("#setupCode").value = $("#invite_code").value;
+}
+async function copySetupCode(){
+  const v = $("#setupCode").value.trim();
+  if(!v){ await setupMakeCode(); }
+  const code = $("#setupCode").value.trim();
+  if(!code) return;
+  try{ await navigator.clipboard.writeText(code); toast("Kod kopyalandı"); }
+  catch(e){ toast("Kopyalanamadı — kodu elle seç", true); }
+}
+async function setupApply(){
+  const code = bareMc1($("#setupPaste").value);
+  if(!code){ toast("Önce kodu yapıştır", true); return; }
+  window._fromSetup = true;
+  $("#pair_code").value = code;
+  showPairCells();
+  await applyPair();
+}
+function setupFinish(){
+  localStorage.setItem("mc-setup-done","1");
+  const restart = !!window._setupRestart;
+  window._setupRestart = false;
+  closeSetup(true);
+  if(restart) act("restart");
+}
+load(true); setInterval(()=>load(false), 2000);
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+document.querySelectorAll("#nav a").forEach(a=>{
+  a.addEventListener("click", ev=>{
+    ev.preventDefault();
+    if(a.hasAttribute("data-setup")){ openSetup(); closeNav(); return; }
+    if(dirty && !confirm("Kaydedilmemiş değişiklik var. Kaydetmeden bu bölüme geçilsin mi?")) return;
+    const id = a.getAttribute("href").slice(1);
+    setNav(id);
+    closeNav();
+  });
+});
+const boot = (location.hash || "").replace("#","");
+setNav(boot || "sec-status");
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+MOUSECROSS
+
+Tek fare ve klavyeyi birden fazla Windows makinede paylaşmak için bir araçtır.
+
+Çift tıklayıp "İleri" deyin. Kurulum bittiğinde tarayıcıda ayar sayfası açılır.
+Orada komşu makinenin adını, IP adresini ve aynı gizli anahtarı (secret) girin.
+
+Kaldırmak için Windows Ayarlar → Uygulamalar → MouseCross.

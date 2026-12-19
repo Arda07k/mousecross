@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- MouseCross mark: a cursor crossing the seam between two screens. -->
+  <rect width="256" height="256" rx="56" fill="#000"/>
+  <!-- left screen -->
+  <rect x="24" y="66" width="98" height="112" rx="12" fill="#fff"/>
+  <rect x="58" y="186" width="30" height="8" rx="4" fill="#fff"/>
+  <!-- right screen -->
+  <rect x="134" y="66" width="98" height="112" rx="12" fill="#fff"/>
+  <rect x="168" y="186" width="30" height="8" rx="4" fill="#fff"/>
+  <!-- cursor straddling the gap -->
+  <g transform="translate(98 74) scale(1.15)">
+    <path d="M6 4 L6 78 L26 60 L40 94 L58 86 L44 52 L70 50 Z"
+          fill="#000" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+</svg>

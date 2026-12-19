@@ -1,0 +1,71 @@
+# MouseCross example configuration
+# Copy to %APPDATA%\MouseCross\config.toml (or run `mousecross init`).
+
+# Unique name of THIS machine. Must differ from every peer name.
+name = "masaustu"
+
+# Address to accept peer connections on. 24900 avoids Barrier/Synergy (24800).
+listen = "0.0.0.0:24900"
+
+# Pre-shared secret; must be identical on every machine. Empty = no encryption.
+secret = "degistir-beni-ve-her-makineye-ayni-degeri-yaz"
+
+# Sync the text clipboard when control moves between machines.
+clipboard = true
+# Also carry copied files over (Explorer copy -> switch screen -> paste). Limit in MB.
+clipboard_files = true
+clipboard_files_max_mb = 256
+
+# Switch screens by pushing the cursor against an edge.
+edge_switching = true
+# Glow palette: siri | colourful | ocean | sunset | mono | aurora
+edge_glow_style = "siri"
+# Keys that stay on this PC while controlling a peer.
+media_keys_local = true
+local_win = false
+local_alt_tab = false
+local_print_screen = false
+# Hide LAN IPs in the settings window. Copy / QR still use the real address.
+hide_addresses = false
+
+# Ctrl+Alt+Shift+Esc always yanks control back to this machine.
+emergency_hotkey = true
+
+# Local settings UI at http://127.0.0.1:<ui_port>. 0 disables it.
+ui_port = 24950
+
+# One [[peers]] block per neighbouring machine.
+# `edge` is the edge of THIS machine's virtual screen that leads to the peer.
+# Both machines must list each other; the one with the lexicographically
+# smaller name dials, the other one accepts.
+[[peers]]
+name = "laptop"
+addr = "192.168.1.20:24900"
+edge = "right"   # left | right | top | bottom
+
+# [[peers]]
+# name = "htpc"
+# addr = "192.168.1.30:24900"
+# edge = "top"
+
+# Shortcuts. Modifiers: ctrl, alt, shift, win. Mouse: middle, mouse4, mouse5.
+# Actions: next | prev | local | toggle-edges | switch:<peer name>
+[[hotkeys]]
+keys = "ctrl+alt+right"
+action = "next"
+
+[[hotkeys]]
+keys = "ctrl+alt+left"
+action = "prev"
+
+[[hotkeys]]
+keys = "ctrl+alt+0"
+action = "local"
+
+[[hotkeys]]
+keys = "ctrl+alt+l"
+action = "toggle-edges"
+
+# [[hotkeys]]
+# keys = "shift+mouse4"
+# action = "switch:laptop"

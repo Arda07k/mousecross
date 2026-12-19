@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MouseCross">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta http-equiv="Cache-Control" content="no-store">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon.png">
+<title>MouseCross</title>
+<style>
+  html,body{margin:0;background:#fff;color:#111;font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  body{padding:16px 16px 40px}
+  h1{font-size:22px;margin:0}
+  h2{font-size:17px;margin:0 0 8px}
+  p{color:#444;margin:0 0 10px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+  #link{font-size:13px;font-weight:700}
+  #link.ok{color:#0a7a2f} #link.bad{color:#c00}
+  .addr{font:20px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.03em;margin:8px 0}
+  .row{display:flex;gap:8px}
+  .row .btn{flex:1}
+  textarea,input[type=file]{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #ccc;border-radius:10px;background:#fff;color:#111}
+  textarea{min-height:100px;margin:0 0 8px}
+  .btn{display:block;width:100%;margin:8px 0 0;padding:14px;border:0;border-radius:10px;font:inherit;font-weight:700;background:#111;color:#fff}
+  .btn.sec{background:#eee;color:#111}
+  .btn:disabled{opacity:.45}
+  .tabs{display:flex;gap:8px;margin:12px 0}
+  .tabs button{flex:1;padding:10px;border-radius:10px;border:1px solid #ddd;background:#f6f6f6;font:inherit;font-weight:700}
+  .tabs button.on{background:#111;color:#fff;border-color:#111}
+  .card{margin:0 0 14px;padding:14px;border:1px solid #e5e5e5;border-radius:14px}
+  #inboxText{min-height:72px;background:#f6f6f6}
+  a.file{display:block;margin:8px 0 0;padding:12px;border-radius:10px;background:#f3f3f3;color:#111;text-decoration:none;font-weight:650}
+  img.shot{display:block;max-width:100%;border-radius:10px;margin-top:8px}
+  #msg,#inMsg,#sleepNote{margin-top:8px;min-height:1.2em;font-size:15px}
+  .ok{color:#0a7a2f} .err{color:#c00}
+  .bar{height:8px;background:#eee;border-radius:99px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;width:0;background:#111}
+  #pad{height:280px;border-radius:16px;background:#f3f3f3;touch-action:none;display:flex;align-items:center;justify-content:center;color:#666;font-weight:650}
+  .hint{font-size:13px;color:#666}
+  #home{margin-top:8px;padding:14px;border-radius:12px;background:#f3f3f3;font-size:15px}
+  #home ol{margin:0;padding-left:1.2em}
+  .hide{display:none}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1 id="pcName">MouseCross</h1>
+      <div id="link">bakılıyor…</div>
+    </div>
+  </div>
+  <div class="addr" id="addr"></div>
+  <div class="row">
+    <button class="btn" id="copyAddr" type="button">Adresi kopyala</button>
+  </div>
+  <div id="sleepNote"></div>
+  <div class="tabs">
+    <button type="button" id="tabClip" class="on">Pano</button>
+    <button type="button" id="tabPad">İşaretçi</button>
+  </div>
+
+  <div id="paneClip">
+    <div class="card">
+      <h2>PC’den al</h2>
+      <p id="inStatus" class="hint">Henüz bir şey yok. PC’de panoyu gönder.</p>
+      <textarea id="inboxText" readonly placeholder="PC’den gelen metin burada"></textarea>
+      <button class="btn" id="copyIn" type="button">Metni kopyala</button>
+      <div id="inboxFiles"></div>
+      <div id="inMsg"></div>
+    </div>
+    <div class="card">
+      <h2>PC’ye gönder</h2>
+      <textarea id="text" placeholder="Metni buraya yapıştır"></textarea>
+      <input type="file" id="files" multiple accept="*/*">
+      <div id="preview"></div>
+      <div class="bar" id="bar" style="display:none"><i id="barFill"></i></div>
+      <button class="btn" id="send" type="button">PC panosuna gönder</button>
+      <button class="btn sec" type="button" id="cancelSend" style="display:none">İptal</button>
+      <button class="btn sec" type="button" id="clear">Temizle</button>
+      <div id="msg"></div>
+    </div>
+  </div>
+
+  <div id="panePad" class="hide">
+    <div class="card">
+      <h2>İşaretçi</h2>
+      <p class="hint">Parmak fareyi taşır. Dokunuş tıklar. İki parmak tekerlek.</p>
+      <div id="pad">burada kaydır</div>
+    </div>
+  </div>
+
+  <div class="hint">iOS: Ayarlar → Gizlilik → Yerel Ağ. Safari https yaparsa kopyala düğmesi adresi http olarak koyar.</div>
+  <div id="home">
+    <b>Ana ekrana sabitle</b>
+    <ol>
+      <li>Alttaki Paylaş düğmesi</li>
+      <li>Ana Ekrana Ekle</li>
+    </ol>
+  </div>
+<script>
+(function(){
+  var send=document.getElementById('send');
+  var clear=document.getElementById('clear');
+  var textEl=document.getElementById('text');
+  var filesEl=document.getElementById('files');
+  var msg=document.getElementById('msg');
+  var inboxText=document.getElementById('inboxText');
+  var inboxFiles=document.getElementById('inboxFiles');
+  var inStatus=document.getElementById('inStatus');
+  var inMsg=document.getElementById('inMsg');
+  var copyIn=document.getElementById('copyIn');
+  var preview=document.getElementById('preview');
+  var xhr=null;
+  var seenRev=0;
+  function setMsg(el, t, ok){el.textContent=t||'';el.className=ok===true?'ok':ok===false?'err':'';}
+  function base(){
+    var p=location.pathname.replace(/\/+$/,'');
+    if(!p || p==='/') return '';
+    return p;
+  }
+  function pathToken(){
+    var m = location.pathname.match(/\/t\/([^/]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function token(){
+    try {
+      var q = new URLSearchParams(location.search).get('k') || '';
+      if (q) return q;
+    } catch (e) {}
+    return pathToken();
+  }
+  function withTok(url){
+    if (pathToken()) return url;
+    var t = token();
+    if (!t) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'k=' + encodeURIComponent(t);
+  }
+  function kb(n){
+    if(n<1024) return n+' B';
+    if(n<1024*1024) return Math.round(n/1024)+' KB';
+    return (n/1024/1024).toFixed(1)+' MB';
+  }
+  function httpAddr(){
+    return 'http://' + location.host + location.pathname + location.search;
+  }
+  document.getElementById('addr').textContent = location.host;
+  document.getElementById('copyAddr').onclick = async function(){
+    var v = httpAddr();
+    try { await navigator.clipboard.writeText(v); setMsg(document.getElementById('sleepNote'), 'http adresi kopyalandı', true); }
+    catch(e){ setMsg(document.getElementById('sleepNote'), v, false); }
+  };
+  document.getElementById('tabClip').onclick = function(){
+    document.getElementById('paneClip').classList.remove('hide');
+    document.getElementById('panePad').classList.add('hide');
+    document.getElementById('tabClip').classList.add('on');
+    document.getElementById('tabPad').classList.remove('on');
+  };
+  document.getElementById('tabPad').onclick = function(){
+    document.getElementById('panePad').classList.remove('hide');
+    document.getElementById('paneClip').classList.add('hide');
+    document.getElementById('tabPad').classList.add('on');
+    document.getElementById('tabClip').classList.remove('on');
+  };
+  async function holdWake(){
+    try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+  holdWake();
+  document.addEventListener('visibilitychange', function(){
+    var note = document.getElementById('sleepNote');
+    if (document.hidden) note.textContent = 'Sayfa uyudu, açınca devam eder';
+    else { note.textContent = ''; holdWake(); pull(); }
+  });
+  async function status(){
+    var link = document.getElementById('link');
+    try {
+      var r = await fetch('/ping', {cache:'no-store'});
+      if (!r.ok) throw new Error();
+      var w = await fetch('/who', {cache:'no-store'});
+      var j = await w.json().catch(function(){return {};});
+      if (j.name) document.getElementById('pcName').textContent = j.name;
+      link.textContent = 'bağlı';
+      link.className = 'ok';
+    } catch (e) {
+      link.textContent = 'koptu';
+      link.className = 'bad';
+    }
+  }
+  var polls = [];
+  function startPolls(){
+    stopPolls();
+    polls.push(setInterval(status, 4000));
+    polls.push(setInterval(pull, 4000));
+  }
+  function stopPolls(){
+    polls.forEach(clearInterval);
+    polls = [];
+  }
+  status();
+  clear.onclick=function(){textEl.value='';filesEl.value='';preview.innerHTML='';setMsg(msg,'');};
+  filesEl.onchange=function(){
+    preview.innerHTML='';
+    var list=filesEl.files||[];
+    for (var i=0;i<list.length;i++){
+      if (!/^image\//.test(list[i].type)) continue;
+      var img=document.createElement('img');
+      img.className='shot';
+      img.src=URL.createObjectURL(list[i]);
+      preview.appendChild(img);
+    }
+  };
+  if (window.navigator.standalone) {
+    var home=document.getElementById('home');
+    if (home) home.style.display='none';
+  }
+  copyIn.onclick=async function(){
+    var t=inboxText.value;
+    if(!t){setMsg(inMsg,'Kopyalanacak metin yok', false);return;}
+    try{
+      await navigator.clipboard.writeText(t);
+      setMsg(inMsg,'Kopyalandı. Mesajda yapıştır.', true);
+    }catch(e){
+      inboxText.focus();
+      inboxText.select();
+      setMsg(inMsg,'Metni seçip kopyala', false);
+    }
+  };
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  async function pull(){
+    try{
+      if(!token()){ inStatus.textContent='Adreste erişim kodu yok. PC’deki QR’yi yeniden okut.'; return; }
+      var r=await fetch(withTok(base()+'/outbox'),{cache:'no-store',headers:{'x-mc-token':token()}});
+      if(!r.ok) return;
+      var j=await r.json();
+      inboxText.value=j.text||'';
+      var files=j.files||[];
+      inboxFiles.innerHTML=files.map(function(f){
+        var name=esc(f.name);
+        var href=withTok(base()+'/outbox/file/'+f.id);
+        var img = f.image ? '<img class="shot" src="'+href+'" alt="">' : '';
+        return img + '<a class="file" href="'+href+'">'+name+' · '+kb(f.bytes||0)+'</a>';
+      }).join('');
+      if((j.rev||0)===0){
+        inStatus.textContent='Henüz bir şey yok. PC’de panoyu gönder.';
+      }else if(j.rev!==seenRev){
+        var fresh=seenRev!==0;
+        seenRev=j.rev;
+        var bits=[];
+        if((j.text||'').trim()) bits.push('metin');
+        if(files.length) bits.push(files.length+' dosya');
+        inStatus.textContent=(fresh?'Yeni geldi: ':'Hazır: ')+(bits.join(', ')||'boş');
+        if(fresh) setMsg(inMsg,'PC’den yeni bir şey geldi', true);
+      }
+    }catch(e){}
+  }
+  pull();
+  startPolls();
+  document.getElementById('cancelSend').onclick=function(){ if(xhr) xhr.abort(); };
+  function postRaw(buf, name, batch, last, onPct){
+    return new Promise(function(resolve, reject){
+      xhr = new XMLHttpRequest();
+      xhr.open('POST', withTok(base()+'/raw'));
+      xhr.setRequestHeader('x-mc-token', token());
+      xhr.setRequestHeader('content-type', 'application/octet-stream');
+      xhr.setRequestHeader('x-file-name', encodeURIComponent(name || 'photo.jpg'));
+      xhr.setRequestHeader('x-batch', batch);
+      if(last) xhr.setRequestHeader('x-batch-last', '1');
+      xhr.timeout = 0;
+      var stalled = false;
+      var lastBytes = -1;
+      var lastMove = Date.now();
+      var watch = setInterval(function(){
+        if(Date.now()-lastMove > 20000){ stalled = true; xhr.abort(); }
+      }, 1000);
+      xhr.upload.onprogress=function(ev){
+        if(ev.loaded !== lastBytes){ lastBytes = ev.loaded; lastMove = Date.now(); }
+        if(ev.lengthComputable && onPct) onPct(ev.loaded);
+      };
+      function done(){ clearInterval(watch); }
+      xhr.onload=function(){
+        done();
+        var j={};
+        try{ j=JSON.parse(xhr.responseText||'{}'); }catch(e){}
+        if(xhr.status>=200 && xhr.status<300 && j.ok!==false) resolve(j);
+        else reject(new Error(j.error||('dosya '+xhr.status)));
+      };
+      xhr.onerror=function(){ done(); reject(new Error('ağ koptu')); };
+      xhr.onabort=function(){
+        done();
+        reject(new Error(stalled ? 'ilerleme durdu. Fotoğraf iCloud’daysa önce telefona indir, aynı Wi-Fi’de tekrar dene.' : 'iptal'));
+      };
+      xhr.send(buf);
+    });
+  }
+  send.onclick=async function(){
+    var text=textEl.value;
+    var list=filesEl.files;
+    if(!text.trim() && !list.length){setMsg(msg,'Önce metin yapıştır veya dosya seç', false);return;}
+    send.disabled=true;
+    var bar=document.getElementById('bar');
+    var fill=document.getElementById('barFill');
+    stopPolls();
+    try{
+      if(list.length){
+        bar.style.display='block';
+        document.getElementById('cancelSend').style.display='block';
+        var batch=Math.random().toString(36).slice(2);
+        var sentBefore=0;
+        for(var n=0;n<list.length;n++){
+          setMsg(msg, 'Fotoğraf okunuyor '+(n+1)+'/'+list.length);
+          var buf=await list[n].arrayBuffer();
+          var before=sentBefore;
+          var thisSize=buf.byteLength||1;
+          var rest=0;
+          for(var k=n+1;k<list.length;k++) rest += list[k].size||thisSize;
+          var denom=before+thisSize+rest;
+          await postRaw(buf, list[n].name, batch, n===list.length-1, function(loaded){
+            var pct=Math.min(100, Math.round(100*(before+loaded)/denom));
+            fill.style.width=pct+'%';
+            setMsg(msg, 'Gönderiliyor '+(n+1)+'/'+list.length+' · '+pct+'%');
+          });
+          sentBefore += buf.byteLength;
+        }
+        bar.style.display='none';
+        document.getElementById('cancelSend').style.display='none';
+      }
+      if(text.trim()){
+        var r2=await fetch(withTok(base()+'/text'),{method:'POST',headers:{'content-type':'application/json','x-mc-token':token()},body:JSON.stringify({text:text})});
+        var j2=await r2.json().catch(function(){return {};});
+        if(!r2.ok || !j2.ok) throw new Error(j2.error||('metin '+r2.status));
+      }
+      setMsg(msg,'PC panosuna gitti.', true);
+      textEl.value=''; filesEl.value=''; preview.innerHTML='';
+    }catch(e){
+      bar.style.display='none';
+      document.getElementById('cancelSend').style.display='none';
+      setMsg(msg,String(e.message||e), false);
+    }
+    finally{send.disabled=false; startPolls();}
+  };
+
+  var pad=document.getElementById('pad');
+  var last=null;
+  var pointers={};
+  var moved=0;
+  function sendPtr(body){
+    fetch(withTok('/ptr'),{method:'POST',headers:{'content-type':'application/json','x-mc-token':token()},body:JSON.stringify(body)}).catch(function(){});
+  }
+  pad.addEventListener('pointerdown', function(e){
+    pad.setPointerCapture(e.pointerId);
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    if(Object.keys(pointers).length===1){ last={x:e.clientX,y:e.clientY}; moved=0; }
+  });
+  pad.addEventListener('pointermove', function(e){
+    if(!pointers[e.pointerId]) return;
+    var ids=Object.keys(pointers);
+    if(ids.length>=2){
+      var prev=pointers[e.pointerId];
+      var dy=e.clientY-prev.y;
+      pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+      moved=99;
+      if(Math.abs(dy)>2) sendPtr({wheel: dy>0 ? -40 : 40, horizontal:false});
+      return;
+    }
+    if(!last) last={x:e.clientX,y:e.clientY};
+    var dx=Math.round(e.clientX-last.x), dy=Math.round(e.clientY-last.y);
+    last={x:e.clientX,y:e.clientY};
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    moved += Math.abs(dx)+Math.abs(dy);
+    if(dx||dy) sendPtr({dx:dx, dy:dy});
+  });
+  function up(e){
+    var was = Object.keys(pointers).length;
+    delete pointers[e.pointerId];
+    if(was===1 && !Object.keys(pointers).length && moved<10){
+      sendPtr({down:true});
+      setTimeout(function(){ sendPtr({down:false}); }, 40);
+    }
+    if(!Object.keys(pointers).length) last=null;
+  }
+  pad.addEventListener('pointerup', up);
+  pad.addEventListener('pointercancel', up);
+})();
+</script>
+</body>
+</html>

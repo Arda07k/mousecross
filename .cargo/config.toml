@@ -1,0 +1,4 @@
+# Blank PCs don't have VCRUNTIME140.dll (VC++ Redistributable).
+# Static CRT makes mousecross.exe self-contained.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
