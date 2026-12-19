@@ -390,14 +390,11 @@
     </div>
     <div id="setup2" hidden>
       <h2>Diğer bilgisayarla eşleş</h2>
-      <p class="lead">Aynı Wi-Fi’de 8 haneli kod. Uzun MC1 kodu da durur.</p>
-      <div class="choice" id="setupKind">
-        <button type="button" id="kindPin" onclick="setPairKind('pin')"><b>8 haneli kod</b><span>Söyle, karşıya yaz. Aynı ağ.</span></button>
-        <button type="button" id="kindMc1" onclick="setPairKind('mc1')"><b>Uzun MC1 kodu</b><span>Kopyala-yapıştır. Wi-Fi şart değil.</span></button>
-      </div>
-      <div class="choice" id="setupChoice" style="margin-top:.7rem">
-        <button type="button" onclick="setupMode('host')"><b>Kod oluştur</b><span>Bu ilk PC. Kodu diğerine götür.</span></button>
-        <button type="button" onclick="setupMode('join')"><b>Kodum var</b><span>Diğer PC’den aldığın kodu yaz.</span></button>
+      <p class="lead">Aynı Wi-Fi. Birinde kod görünür, diğerinde 8 haneyi yaz — otomatik bağlanır.</p>
+      <div id="setupFound"></div>
+      <div class="choice" id="setupChoice">
+        <button type="button" onclick="setupMode('host')"><b>Kodu göster</b><span>5 dakika açık kalır. Karşıya söyle.</span></button>
+        <button type="button" onclick="setupMode('join')"><b>Kodu yaz</b><span>8 hane bitince kendiliğinden eşleşir.</span></button>
       </div>
       <div id="setupHost" hidden style="margin-top:1rem">
         <div class="muted" style="font-size:.8rem;margin-bottom:.45rem;text-align:center">Diğer bilgisayar bu ekranın hangi yanında?</div>
@@ -412,24 +409,26 @@
           <button type="button" data-edge="bottom" onclick="pickEdge('bottom')">Alt</button>
           <span></span>
         </div>
-        <div class="setup-actions" style="margin-top:0">
-          <button class="btn outline" type="button" onclick="setupMakeCode()">Kodu göster</button>
+        <div class="pin-view" id="setupPinView" style="margin-top:.7rem"><b>—</b><span></span><b>—</b></div>
+        <div class="fresh"><i id="setupFresh"></i></div>
+        <div class="muted" style="font-size:.78rem;margin-top:.45rem;text-align:center" id="setupHostHint">Karşı PC aynı Wi-Fi’de 8 haneyi yazsın. 5 dk.</div>
+        <div class="setup-actions" style="margin-top:.6rem">
+          <button class="btn outline" type="button" onclick="setupMakeCode()">Yenile</button>
           <button class="btn outline" type="button" onclick="copySetupCode()">Kopyala</button>
         </div>
-        <div class="pin-view" id="setupPinView" style="margin-top:.7rem" hidden><b>—</b><span></span><b>—</b></div>
-        <textarea class="code" id="setupCode" readonly placeholder="Kod burada görünecek" style="margin-top:.7rem" hidden></textarea>
-        <div class="muted" style="font-size:.78rem;margin-top:.45rem" id="setupHostHint">Karşı PC’de Kurulum → Kodum var → 8 haneyi yaz.</div>
+        <textarea class="code" id="setupCode" readonly hidden></textarea>
       </div>
       <div id="setupJoin" hidden style="margin-top:1rem">
         <label class="field" id="setupPinLab">8 haneli kod
-          <input class="pin" id="setupPin" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="1234 5678">
+          <input class="pin" id="setupPin" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="1234 5678" oninput="onPinInput('setupPin')">
         </label>
-        <label class="field" id="setupMc1Lab" hidden>Eşleşme kodu
-          <textarea class="code" id="setupPaste" placeholder="MC1.…"></textarea>
-        </label>
-        <div class="setup-actions">
-          <button class="btn primary" type="button" onclick="setupApply()">Eşleştir</button>
-        </div>
+        <details class="adv" style="margin-top:.8rem">
+          <summary>Uzun MC1 kodu</summary>
+          <label class="field" id="setupMc1Lab">Yapıştır
+            <textarea class="code" id="setupPaste" placeholder="MC1.…"></textarea>
+          </label>
+          <button class="btn outline sm" type="button" onclick="pairKind='mc1';setupApply()">MC1 ile eşleş</button>
+        </details>
       </div>
       <div class="setup-actions">
         <button class="btn ghost" type="button" onclick="setupGo(1)">Geri</button>
@@ -698,35 +697,32 @@
       <div class="card">
         <div class="card-h"><h2>Eşleşme kodu</h2></div>
         <div class="card-b">
-          <div class="choice" style="margin-bottom:1rem">
-            <button type="button" id="pairKindPin" onclick="setPairKind('pin')"><b>8 haneli kod</b><span>Aynı Wi-Fi. Söyle, yaz.</span></button>
-            <button type="button" id="pairKindMc1" onclick="setPairKind('mc1')"><b>Uzun MC1 kodu</b><span>Kopyala-yapıştır.</span></button>
-          </div>
           <div class="grid">
             <div class="stack col-6">
-              <label class="field">Bu makinenin kenarı (komşu bu kenardan girer)
+              <label class="field">Komşu bu kenardan girer
                 <select id="invite_edge"></select>
               </label>
+              <div class="pin-view" id="invitePinView"><b>—</b><span></span><b>—</b></div>
+              <div class="fresh"><i id="inviteFresh"></i></div>
+              <div class="muted" style="font-size:12px" id="inviteFreshLab">Kod 5 dakika geçerli. Karşı PC aynı Wi-Fi’de yazsın.</div>
               <div class="row" style="gap:8px">
-                <button class="btn outline sm" onclick="makeInvite()">Kod üret</button>
+                <button class="btn outline sm" onclick="makeInvite()">Yenile</button>
                 <button class="btn outline sm" onclick="copyInvite()">Kopyala</button>
               </div>
-              <div class="pin-view" id="invitePinView" hidden><b>—</b><span></span><b>—</b></div>
-              <div class="pair-view" id="inviteView">MC1.</div>
-              <textarea class="code" id="invite_code" readonly hidden placeholder="MC1.…"></textarea>
-              <div class="fresh"><i id="inviteFresh"></i></div>
-              <div class="muted" style="font-size:12px" id="inviteFreshLab">Kod üretince 2 dk taze. Protokol v2 durur.</div>
               <div class="muted" style="font-size:12px" id="localIpHint"></div>
+              <textarea class="code" id="invite_code" readonly hidden></textarea>
             </div>
             <div class="stack col-6">
-              <label class="field" id="pairPinLab">Karşı makinenin 8 hanesi
-                <input class="pin" id="pair_pin" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="1234 5678">
+              <label class="field">Karşı PC’nin 8 hanesi
+                <input class="pin" id="pair_pin" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="1234 5678" oninput="onPinInput('pair_pin')">
               </label>
-              <label class="field" id="pairMc1Lab" hidden>Karşı makinenin kodunu yapıştır
+              <div class="muted" style="font-size:12px;margin:.4rem 0 .8rem">8 hane dolunca kendiliğinden eşleşir ve çalışır.</div>
+              <details class="adv">
+                <summary>Uzun MC1 kodu</summary>
                 <textarea class="code" id="pair_code" placeholder="MC1.…" oninput="showPairCells()"></textarea>
-              </label>
-              <div class="pair-view" id="pairCells" hidden></div>
-              <button class="btn primary sm" onclick="applyPair()">Bu makineye uygula</button>
+                <div class="pair-view" id="pairCells" hidden></div>
+                <button class="btn outline sm" type="button" onclick="pairKind='mc1';applyPair()">MC1 uygula</button>
+              </details>
             </div>
           </div>
         </div>
@@ -831,7 +827,9 @@ function applyMasks(){
   const found = $("#foundList");
   if(found){
     const list = snap.discovered || [];
-    found.innerHTML = list.length ? list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Ekle</button></div>`).join("") : "";
+    found.innerHTML = list.length ? `<div class="muted" style="font-size:12px;margin-bottom:.4rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("") : `<div class="empty">Wi-Fi’de henüz başka MouseCross yok. Diğer PC’de 0.4.27 açık olsun.</div>`;
+    paintLivePin(snap);
+    fillSetupFound(list);
   }
   $("#localIpHint").textContent = snap.local_ip
     ? (`Bu PC'nin LAN IP'si: ${maskText(snap.local_ip)}`)
@@ -934,8 +932,8 @@ function paintPin(el, code){
 }
 function showInviteView(){
   const code = $("#invite_code").value;
-  if(pairKind==="pin") paintPin($("#invitePinView"), code);
-  else paintMc1($("#inviteView"), code);
+  paintPin($("#invitePinView"), code);
+  paintPin($("#setupPinView"), code);
 }
 function showPairCells(){
   const raw = $("#pair_code").value;
@@ -948,45 +946,55 @@ function showPairCells(){
 }
 let inviteFreshUntil = 0;
 let inviteFreshTimer = 0;
-function startInviteFresh(){
-  inviteFreshUntil = Date.now() + (pairKind==="pin" ? 120000 : 60000);
+function startInviteFresh(leftS){
+  const span = 300000;
+  const left = (leftS!=null ? leftS*1000 : span);
+  inviteFreshUntil = Date.now() + left;
   tickInviteFresh();
 }
 function tickInviteFresh(){
   clearTimeout(inviteFreshTimer);
-  const bar = $("#inviteFresh");
+  const bars = [$("#inviteFresh"), $("#setupFresh")].filter(Boolean);
   const lab = $("#inviteFreshLab");
-  if(!bar || !lab) return;
-  const span = pairKind==="pin" ? 120000 : 60000;
+  const hint = $("#setupHostHint");
+  const span = 300000;
   const left = inviteFreshUntil - Date.now();
-  if(left <= 0){
-    bar.style.width = "0";
-    lab.textContent = pairKind==="pin" ? "Süresi doldu — kodu yeniden üret." : "Süresi doldu — yenile. Kod hâlâ geçerli.";
-    return;
-  }
-  bar.style.width = (left/span*100) + "%";
-  lab.textContent = Math.ceil(left/1000) + " sn taze";
-  inviteFreshTimer = setTimeout(tickInviteFresh, 200);
+  const pct = Math.max(0, left/span*100) + "%";
+  bars.forEach(bar => { bar.style.width = pct; });
+  const txt = left <= 0 ? "Süresi doldu — Yenile." : (Math.ceil(left/1000) + " sn");
+  if(lab) lab.textContent = left <= 0 ? txt : ("Kod " + txt + " daha geçerli. Karşı PC aynı Wi-Fi’de yazsın.");
+  if(hint) hint.textContent = left <= 0 ? txt : ("Karşı PC aynı Wi-Fi’de 8 haneyi yazsın. " + txt);
+  if(left > 0) inviteFreshTimer = setTimeout(tickInviteFresh, 200);
 }
 let pairKind = "pin";
 function setPairKind(kind){
   pairKind = kind==="mc1" ? "mc1" : "pin";
-  const pin = pairKind==="pin";
-  const on = (el, yes)=>{ if(el) el.classList.toggle("on", yes); };
-  on($("#kindPin"), pin); on($("#kindMc1"), !pin);
-  on($("#pairKindPin"), pin); on($("#pairKindMc1"), !pin);
-  const show = (el, v)=>{ if(el) el.hidden = !v; };
-  show($("#setupPinView"), pin);
-  show($("#setupCode"), !pin);
-  show($("#setupPinLab"), pin);
-  show($("#setupMc1Lab"), !pin);
-  show($("#invitePinView"), pin);
-  show($("#inviteView"), !pin);
-  show($("#pairPinLab"), pin);
-  show($("#pairMc1Lab"), !pin);
-  const hint = $("#setupHostHint");
-  if(hint) hint.textContent = pin ? "Karşı PC’de Kurulum → Kodum var → 8 haneyi yaz." : "Karşı PC’de Kurulum → Kodum var → MC1 kodunu yapıştır.";
-  showInviteView();
+}
+function paintLivePin(s){
+  if(!s || !s.pair_pin) return;
+  $("#invite_code").value = s.pair_pin;
+  $("#setupCode").value = s.pair_pin;
+  paintPin($("#invitePinView"), s.pair_pin);
+  paintPin($("#setupPinView"), s.pair_pin);
+  startInviteFresh(s.pair_pin_left || 300);
+}
+function fillSetupFound(list){
+  const box = $("#setupFound");
+  if(!box) return;
+  if(!list || !list.length){ box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="muted" style="font-size:12px;margin-bottom:.35rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b></div><button class="btn sm primary" type="button" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("");
+}
+function onPinInput(id){
+  const el = $("#"+id);
+  if(!el) return;
+  const d = String(el.value||"").replace(/\D/g,"").slice(0,8);
+  el.value = d.length>4 ? d.slice(0,4)+" "+d.slice(4) : d;
+  if(d.length===8 && !window._pinBusy){
+    window._pinBusy = true;
+    pairKind = "pin";
+    const go = id==="setupPin" ? setupApply() : applyPair();
+    Promise.resolve(go).finally(()=>{ setTimeout(()=>{ window._pinBusy=false; }, 2500); });
+  }
 }
 function toggleSecret(){const i=$("#f_secret");i.type=i.type==="password"?"text":"password"}
 function genSecret(){const a="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";const r=crypto.getRandomValues(new Uint8Array(24));$("#f_secret").value=[...r].map(b=>a[b%a.length]).join("");$("#f_secret").type="text";markDirty()}
@@ -997,7 +1005,7 @@ const NAV_LEADS = {
   "sec-peers":"Her iki bilgisayar da diğerini listeler.",
   "sec-phone":"Aynı Wi-Fi. Kodu Safari ile aç.",
   "sec-general":"Kimlik, pano ve kenar geçişi.",
-  "sec-pair":"8 haneli kod veya uzun MC1. Aynı Wi-Fi’de kısa kod yeter.",
+  "sec-pair":"Aynı Wi-Fi. 8 haneyi yaz, otomatik bağlanır.",
   "sec-hotkeys":"Örnek: ctrl+alt+1, shift+mouse4, win+f9.",
   "sec-events":"Son bağlantı ve geçişler.",
   "sec-about":"Sürüm ve ayar dosyası."
@@ -1579,7 +1587,7 @@ function fillSetup(){
   const n = $("#setupName");
   if(n && !n.value) n.value = cfg.name || "";
   const ip = snap && snap.local_ip;
-  $("#setupIp").textContent = ip ? ("Bu PC’nin adresi: "+maskText(ip)) : "Wi-Fi adresi henüz yok. Aynı ağa bağlanıp sayfayı yenile.";
+  $("#setupIp").textContent = ip ? ("Bu PC’nin Wi-Fi adresi: "+maskText(ip)) : "Wi-Fi adresi henüz yok. Aynı ağa bağlan.";
 }
 function setupGo(step){
   for(const id of ["setup1","setup2","setup3"]){
@@ -1611,6 +1619,8 @@ function setupMode(mode){
   $("#setupHost").hidden = mode!=="host";
   $("#setupJoin").hidden = mode!=="join";
   $("#setupHostNext").hidden = mode!=="host";
+  if(mode==="host") setupMakeCode();
+  if(mode==="join") setTimeout(()=>{ const i=$("#setupPin"); if(i) i.focus(); }, 40);
 }
 function pickEdge(edge){
   setupEdge = edge;

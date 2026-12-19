@@ -1,6 +1,6 @@
 //! Compact pairing invites so two machines share secret + address without typos.
 //! Format: `MC1.` + url-safe base64 of JSON.
-//! Same-LAN alternative: an 8-digit PIN (UDP 24901), never a protocol bump.
+//! Same-Wi-Fi alternative: an 8-digit PIN (UDP 24901), never a protocol bump.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -12,7 +12,7 @@ use crate::config::{local_ip, Config, Edge, PeerConfig};
 
 const PREFIX: &str = "MC1.";
 const PIN_LEN: usize = 8;
-const PIN_TTL: Duration = Duration::from_secs(120);
+const PIN_TTL: Duration = Duration::from_secs(300);
 
 struct PinOffer {
     pin: String,
@@ -115,8 +115,20 @@ pub fn offer_pin(edge: Edge) -> String {
     pin
 }
 
-/// If `pin` matches the live offer, consume it and return the host edge.
-pub fn take_offer(pin: &str) -> Option<Edge> {
+/// Live PIN and seconds left — for the local countdown. Does not consume.
+pub fn offer_status() -> Option<(String, u32)> {
+    let mut g = PIN_OFFER.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(offer) = g.as_ref() else { return None };
+    if Instant::now() > offer.until {
+        *g = None;
+        return None;
+    }
+    let left = offer.until.saturating_duration_since(Instant::now()).as_secs() as u32;
+    Some((offer.pin.clone(), left.max(1)))
+}
+
+/// If `pin` matches the live offer, return the host edge. PIN stays valid until `clear_offer`.
+pub fn match_offer(pin: &str) -> Option<Edge> {
     let got = digits_only(pin);
     if got.len() != PIN_LEN && got.len() != 6 {
         return None;
@@ -130,9 +142,11 @@ pub fn take_offer(pin: &str) -> Option<Edge> {
     if offer.pin != got {
         return None;
     }
-    let edge = offer.edge;
-    *g = None;
-    Some(edge)
+    Some(offer.edge)
+}
+
+pub fn clear_offer() {
+    *PIN_OFFER.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 pub fn format_pin(pin: &str) -> String {
@@ -244,13 +258,15 @@ mod tests {
         assert_eq!(pin.len(), 8);
         assert_eq!(format_pin(&pin).chars().filter(|c| c.is_ascii_digit()).count(), 8);
         assert!(looks_like_pin(&format!("{} {}", &pin[..4], &pin[4..])));
-        assert_eq!(take_offer(&pin), Some(Edge::Left));
-        assert_eq!(take_offer(&pin), None);
+        assert_eq!(match_offer(&pin), Some(Edge::Left));
+        assert_eq!(match_offer(&pin), Some(Edge::Left));
+        clear_offer();
+        assert_eq!(match_offer(&pin), None);
     }
 
     #[test]
     fn pin_wrong_rejected() {
         let _ = offer_pin(Edge::Right);
-        assert_eq!(take_offer("00000000"), None);
+        assert_eq!(match_offer("00000000"), None);
     }
 }

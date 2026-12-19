@@ -76,6 +76,7 @@ pub struct Coordinator {
     glow: crate::glow::Glow,
     /// Last peer index chosen on an edge, and when, so a second push reaches the next machine.
     edge_arm: HashMap<Edge, (usize, Instant)>,
+    restart_after: Option<Instant>,
 }
 
 pub enum Exit {
@@ -160,6 +161,7 @@ pub async fn run(cfg: Config, config_path: PathBuf, elevated: bool, open_setting
         last_input: Instant::now(),
         glow,
         edge_arm: HashMap::new(),
+        restart_after: None,
     };
     co.note(format!("MouseCross v{} başladı", env!("CARGO_PKG_VERSION")));
     co.publish();
@@ -214,6 +216,9 @@ pub async fn run(cfg: Config, config_path: PathBuf, elevated: bool, open_setting
             },
             _ = tick.tick() => {
                 co.on_tick();
+                if co.due_restart() {
+                    break Ok(Exit::Restart);
+                }
             }
             _ = clip_tick.tick() => {
                 let seq = clipboard::sequence();
@@ -353,6 +358,11 @@ impl Coordinator {
                 events: self.events.iter().cloned().collect(),
                 update_url: crate::update::RELEASES_URL.into(),
                 update_status: crate::update::status(),
+                pair_pin: {
+                    let pin = crate::pairing::offer_status();
+                    pin.as_ref().map(|(p, _)| p.clone())
+                },
+                pair_pin_left: crate::pairing::offer_status().map(|(_, s)| s).unwrap_or(0),
             });
         }
     }
@@ -1199,8 +1209,18 @@ impl Coordinator {
         capture::apply_runtime(&cfg);
         self.cfg = Arc::new(cfg);
         let _ = self.cfg_tx.send(self.cfg.clone());
-        self.note(format!("ağdan eşleşildi: {who}"));
+        crate::pairing::clear_offer();
+        self.note(format!("Wi-Fi’de eşleşildi: {who}"));
         self.publish();
+        if self.restart_required {
+            self.restart_after = Some(Instant::now() + Duration::from_millis(900));
+        }
+    }
+
+    fn due_restart(&self) -> bool {
+        self.restart_after
+            .map(|at| Instant::now() >= at)
+            .unwrap_or(false)
     }
 
     fn apply_pin_reply(&mut self, inv: crate::pairing::Invite, from: std::net::SocketAddr) {

@@ -88,6 +88,8 @@ pub struct Snapshot {
     pub events: Vec<String>,
     pub update_url: String,
     pub update_status: String,
+    pub pair_pin: Option<String>,
+    pub pair_pin_left: u32,
 }
 
 #[derive(Serialize, Clone, Debug)]

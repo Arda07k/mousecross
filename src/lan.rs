@@ -1,9 +1,7 @@
-//! Same-LAN discovery, one-click pairing, DPI exchange and a latency ping.
+//! Same-Wi-Fi discovery, one-click pairing, DPI exchange and a latency ping.
 //!
-//! UDP 24901. Beacons carry the machine name and a fingerprint of the secret,
-//! never the secret itself. A click on this PC sends the pairing invite to the
-//! other MouseCross; that machine answers with its own invite. Both sides
-//! then write the peer into config.
+//! UDP 24901. Beacons go out the Wi-Fi/Ethernet NIC (not the VPN default
+//! route). A PIN or a click sends the pairing invite; both sides write the peer.
 
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
@@ -126,6 +124,7 @@ pub fn request_pin_join(pin: String) {
 pub fn spawn(cfg_rx: watch::Receiver<std::sync::Arc<Config>>, notes: UnboundedSender<LanNote>) {
     let (tx, rx) = std::sync::mpsc::channel();
     let _ = CMD.set(tx);
+    crate::install::allow_inbound_udp(PORT, crate::install::FIREWALL_WIFI);
     if std::thread::Builder::new()
         .name("mc-lan".into())
         .spawn(move || run(cfg_rx, notes, rx))
@@ -158,8 +157,12 @@ fn run(
     };
     let _ = sock.set_broadcast(true);
     let _ = sock.set_read_timeout(Some(Duration::from_millis(400)));
+    let mut senders = nic_senders();
+    let mut last_nics = Instant::now();
     let mut last_beacon = Instant::now() - Duration::from_secs(30);
+    let mut last_scan = Instant::now() - Duration::from_secs(30);
     let mut last_ping = Instant::now() - Duration::from_secs(30);
+    let mut pin_until: Option<(String, Instant, Instant)> = None;
     let mut buf = [0u8; 8192];
     FW_OK.store(firewall_phone_open(), Ordering::Relaxed);
     loop {
@@ -167,22 +170,45 @@ fn run(
             match cmd {
                 LanCmd::Join { to, invite } => {
                     let msg = format!("MCXJ\t{invite}");
-                    let _ = sock.send_to(msg.as_bytes(), to);
+                    wifi_send(&senders, &sock, msg.as_bytes(), Some(to));
                 }
-                LanCmd::PinJoin { pin } => send_pin_join(&sock, &pin),
+                LanCmd::PinJoin { pin } => {
+                    pin_until = Some((pin.clone(), Instant::now() + Duration::from_secs(300), Instant::now() - Duration::from_secs(1)));
+                    send_pin_join(&senders, &sock, &pin);
+                }
+            }
+        }
+        if last_nics.elapsed() >= Duration::from_secs(8) {
+            last_nics = Instant::now();
+            senders = nic_senders();
+        }
+        let pin_expired = pin_until
+            .as_ref()
+            .map(|(_, until, _)| Instant::now() > *until)
+            .unwrap_or(false);
+        if pin_expired {
+            pin_until = None;
+        } else if let Some((pin, _, last)) = pin_until.as_mut() {
+            if last.elapsed() >= Duration::from_millis(500) {
+                *last = Instant::now();
+                send_pin_join(&senders, &sock, pin);
             }
         }
         let cfg = cfg_rx.borrow().clone();
         if last_beacon.elapsed() >= Duration::from_secs(2) {
             last_beacon = Instant::now();
-            send_beacon(&sock, &cfg);
+            send_beacon(&senders, &sock, &cfg);
+        }
+        if last_scan.elapsed() >= Duration::from_secs(4) {
+            last_scan = Instant::now();
+            scan_wifi(&senders, &beacon_bytes(&cfg));
         }
         if last_ping.elapsed() >= Duration::from_secs(1) {
             last_ping = Instant::now();
-            send_pings(&sock, &cfg);
+            send_pings(&senders, &sock, &cfg);
         }
         match sock.recv_from(&mut buf) {
-            Ok((n, from)) => handle(&buf[..n], from, &cfg, &sock, &notes),
+            Ok((n, from)) => handle(&buf[..n], from, &cfg, &senders, &sock, &notes),
             Err(e)
                 if e.kind() == std::io::ErrorKind::WouldBlock || e.kind() == std::io::ErrorKind::TimedOut => {}
             Err(e) => {
@@ -193,25 +219,68 @@ fn run(
     }
 }
 
-fn send_beacon(sock: &UdpSocket, cfg: &Config) {
-    let port = cfg.listen_port();
-    let msg = format!(
-        "MCXB\t{}\t{port}\t{}\t{}",
-        cfg.name,
-        fingerprint(&cfg.secret),
-        system_dpi()
-    );
-    let bytes = msg.as_bytes();
-    let _ = sock.send_to(bytes, (Ipv4Addr::BROADCAST, PORT));
+fn nic_senders() -> Vec<(Ipv4Addr, UdpSocket)> {
+    let mut out = Vec::new();
     for nic in config::home_lan() {
         let IpAddr::V4(ip) = nic.ip else { continue };
-        let oct = ip.octets();
-        let bcast = Ipv4Addr::new(oct[0], oct[1], oct[2], 255);
-        let _ = sock.send_to(bytes, (bcast, PORT));
+        match UdpSocket::bind(std::net::SocketAddrV4::new(ip, 0)) {
+            Ok(s) => {
+                let _ = s.set_broadcast(true);
+                out.push((ip, s));
+            }
+            Err(e) => debug!("Wi-Fi bind {ip}: {e}"),
+        }
+    }
+    out
+}
+
+fn wifi_send(senders: &[(Ipv4Addr, UdpSocket)], fallback: &UdpSocket, bytes: &[u8], to: Option<SocketAddr>) {
+    if senders.is_empty() {
+        if let Some(to) = to {
+            let _ = fallback.send_to(bytes, to);
+        } else {
+            let _ = fallback.send_to(bytes, (Ipv4Addr::BROADCAST, PORT));
+        }
+        return;
+    }
+    for (ip, sock) in senders {
+        if let Some(to) = to {
+            let _ = sock.send_to(bytes, to);
+            continue;
+        }
+        let o = ip.octets();
+        let _ = sock.send_to(bytes, (Ipv4Addr::new(o[0], o[1], o[2], 255), PORT));
     }
 }
 
-fn send_pings(sock: &UdpSocket, cfg: &Config) {
+fn beacon_bytes(cfg: &Config) -> Vec<u8> {
+    format!(
+        "MCXB\t{}\t{}\t{}\t{}",
+        cfg.name,
+        cfg.listen_port(),
+        fingerprint(&cfg.secret),
+        system_dpi()
+    )
+    .into_bytes()
+}
+
+fn send_beacon(senders: &[(Ipv4Addr, UdpSocket)], fallback: &UdpSocket, cfg: &Config) {
+    wifi_send(senders, fallback, &beacon_bytes(cfg), None);
+}
+
+fn scan_wifi(senders: &[(Ipv4Addr, UdpSocket)], bytes: &[u8]) {
+    for (ip, sock) in senders {
+        let o = ip.octets();
+        for h in 1u8..=254 {
+            if h == o[3] {
+                continue;
+            }
+            let _ = sock.send_to(bytes, (Ipv4Addr::new(o[0], o[1], o[2], h), PORT));
+        }
+    }
+}
+
+fn send_pings(senders: &[(Ipv4Addr, UdpSocket)], fallback: &UdpSocket, cfg: &Config) {
     let mut seen = HashMap::<IpAddr, String>::new();
     for p in cfg.peers.iter().filter(|p| p.enabled) {
         if let Ok(sa) = p.addr.parse::<SocketAddr>() {
@@ -228,30 +297,28 @@ fn send_pings(sock: &UdpSocket, cfg: &Config) {
         let nonce = NONCE.fetch_add(1, Ordering::Relaxed);
         g.pending.insert(nonce, (name, Instant::now()));
         let msg = format!("MCXP\t{nonce}");
-        drop_send(sock, msg.as_bytes(), SocketAddr::new(ip, PORT));
+        wifi_send(senders, fallback, msg.as_bytes(), Some(SocketAddr::new(ip, PORT)));
     }
 }
 
-fn drop_send(sock: &UdpSocket, bytes: &[u8], to: SocketAddr) {
-    let _ = sock.send_to(bytes, to);
-}
-
-fn send_pin_join(sock: &UdpSocket, pin: &str) {
+fn send_pin_join(senders: &[(Ipv4Addr, UdpSocket)], fallback: &UdpSocket, pin: &str) {
     let msg = format!("MCXN\t{pin}");
     let bytes = msg.as_bytes();
-    let _ = sock.send_to(bytes, (Ipv4Addr::BROADCAST, PORT));
-    for nic in config::home_lan() {
-        let IpAddr::V4(ip) = nic.ip else { continue };
-        let oct = ip.octets();
-        let bcast = Ipv4Addr::new(oct[0], oct[1], oct[2], 255);
-        let _ = sock.send_to(bytes, (bcast, PORT));
-    }
+    wifi_send(senders, fallback, bytes, None);
+    scan_wifi(senders, bytes);
     for f in discovered() {
-        drop_send(sock, bytes, SocketAddr::new(f.ip, PORT));
+        wifi_send(senders, fallback, bytes, Some(SocketAddr::new(f.ip, PORT)));
     }
 }
 
-fn handle(buf: &[u8], from: SocketAddr, cfg: &Config, sock: &UdpSocket, notes: &UnboundedSender<LanNote>) {
+fn handle(
+    buf: &[u8],
+    from: SocketAddr,
+    cfg: &Config,
+    senders: &[(Ipv4Addr, UdpSocket)],
+    sock: &UdpSocket,
+    notes: &UnboundedSender<LanNote>,
+) {
     let Ok(text) = std::str::from_utf8(buf) else { return };
     let text = text.trim();
     let mut parts = text.split('\t');
@@ -288,7 +355,7 @@ fn handle(buf: &[u8], from: SocketAddr, cfg: &Config, sock: &UdpSocket, notes: &
                 return;
             }
             let msg = format!("MCXR\t{nonce}");
-            drop_send(sock, msg.as_bytes(), from);
+            wifi_send(senders, sock, msg.as_bytes(), Some(from));
         }
         "MCXR" => {
             let Ok(nonce) = parts.next().unwrap_or("").parse::<u64>() else { return };
@@ -303,10 +370,10 @@ fn handle(buf: &[u8], from: SocketAddr, cfg: &Config, sock: &UdpSocket, notes: &
                 return;
             }
             let pin = parts.next().unwrap_or("");
-            let Some(edge) = crate::pairing::take_offer(pin) else { return };
+            let Some(edge) = crate::pairing::match_offer(pin) else { return };
             if let Ok(code) = crate::pairing::make_invite(cfg, edge).and_then(|i| i.encode()) {
                 let msg = format!("MCXK\t{code}");
-                drop_send(sock, msg.as_bytes(), SocketAddr::new(from.ip(), PORT));
+                wifi_send(senders, sock, msg.as_bytes(), Some(SocketAddr::new(from.ip(), PORT)));
             }
         }
         "MCXJ" | "MCXK" => {
@@ -321,7 +388,7 @@ fn handle(buf: &[u8], from: SocketAddr, cfg: &Config, sock: &UdpSocket, notes: &
             if kind == "MCXJ" {
                 if let Ok(reply) = pairing_reply(cfg) {
                     let msg = format!("MCXK\t{reply}");
-                    drop_send(sock, msg.as_bytes(), SocketAddr::new(from.ip(), PORT));
+                    wifi_send(senders, sock, msg.as_bytes(), Some(SocketAddr::new(from.ip(), PORT)));
                 }
                 let _ = notes.send(LanNote::Invite(inv));
             } else if EXPECT_PIN_REPLY.swap(false, Ordering::SeqCst) {

@@ -2,7 +2,7 @@
 ; Built by scripts\package.ps1 — do not run against a missing dist\staging folder.
 
 #define MyAppName "MouseCross"
-#define MyAppVersion "0.4.26"
+#define MyAppVersion "0.4.27"
 #define MyAppPublisher "MouseCross"
 #define MyAppURL "https://github.com/Arda07k/mousecross"
 #define MyAppExeName "mousecross.exe"
@@ -53,6 +53,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameter
 ; launches as the unelevated user and CreateProcess fails with error 740.
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""MouseCross"" dir=in action=allow program=""{app}\{#MyAppExeName}"" enable=yes profile=any"; Flags: runhidden runascurrentuser; StatusMsg: "Güvenlik duvarı ayarlanıyor…"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""MouseCross iPhone"" dir=in action=allow protocol=TCP localport=24951 enable=yes profile=any"; Flags: runhidden runascurrentuser; StatusMsg: "iPhone portu açılıyor…"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""MouseCross Wi-Fi"" dir=in action=allow protocol=UDP localport=24901 enable=yes profile=any"; Flags: runhidden runascurrentuser; StatusMsg: "Wi-Fi keşif portu açılıyor…"
 Filename: "{app}\{#MyAppExeName}"; Parameters: "run --setup"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [Registry]
@@ -62,6 +63,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""MouseCross"""; Flags: runhidden; RunOnceId: "MouseCrossFw"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""MouseCross iPhone"""; Flags: runhidden; RunOnceId: "MouseCrossFwPhone"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""MouseCross Wi-Fi"""; Flags: runhidden; RunOnceId: "MouseCrossFwWifi"
 Filename: "{app}\{#MyAppExeName}"; Parameters: "uninstall --keep-config --keep-files"; RunOnceId: "MouseCrossCleanup"; Flags: runhidden runascurrentuser
 
 [UninstallDelete]

@@ -26,6 +26,7 @@ pub const APP_DIR_NAME: &str = "MouseCross";
 pub const EXE_NAME: &str = "mousecross.exe";
 pub const FIREWALL_RULE: &str = "MouseCross";
 pub const FIREWALL_PHONE: &str = "MouseCross iPhone";
+pub const FIREWALL_WIFI: &str = "MouseCross Wi-Fi";
 pub const FIREWALL_PHONE80: &str = "MouseCross iPhone 80";
 pub const FIREWALL_PHONE443: &str = "MouseCross iPhone 443";
 pub const TASK_NAME: &str = "MouseCross";
@@ -90,6 +91,7 @@ pub fn install(opts: InstallOpts) -> Result<()> {
 
     add_firewall_rule(&dest_exe)?;
     allow_inbound_tcp(config::DEFAULT_PHONE_PORT, FIREWALL_PHONE);
+    allow_inbound_udp(crate::lan::PORT, FIREWALL_WIFI);
     if opts.shortcuts {
         create_shortcut(
             &start_menu_dir().join("MouseCross.lnk"),
@@ -133,6 +135,9 @@ pub fn uninstall(keep_config: bool, keep_files: bool) -> Result<()> {
         .status();
     let _ = quiet(Command::new("netsh"))
         .args(["advfirewall", "firewall", "delete", "rule", &format!("name={FIREWALL_PHONE}")])
+        .status();
+    let _ = quiet(Command::new("netsh"))
+        .args(["advfirewall", "firewall", "delete", "rule", &format!("name={FIREWALL_WIFI}")])
         .status();
     let _ = quiet(Command::new("netsh"))
         .args(["advfirewall", "firewall", "delete", "rule", &format!("name={FIREWALL_PHONE80}")])
@@ -246,6 +251,40 @@ pub fn allow_inbound_tcp(port: u16, name: &str) {
     match status {
         Ok(s) if s.success() => tracing::info!("firewall TCP {port} ({name}) allowed"),
         other => tracing::warn!("firewall TCP {port} ({name}) failed: {other:?}"),
+    }
+}
+
+pub fn allow_inbound_udp(port: u16, name: &str) {
+    if port == 0 {
+        return;
+    }
+    let exists = quiet(Command::new("netsh"))
+        .args(["advfirewall", "firewall", "show", "rule", &format!("name={name}")])
+        .stdout(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if exists {
+        return;
+    }
+    let status = quiet(Command::new("netsh"))
+        .args([
+            "advfirewall",
+            "firewall",
+            "add",
+            "rule",
+            &format!("name={name}"),
+            "dir=in",
+            "action=allow",
+            "protocol=UDP",
+            &format!("localport={port}"),
+            "enable=yes",
+            "profile=any",
+        ])
+        .status();
+    match status {
+        Ok(s) if s.success() => tracing::info!("firewall UDP {port} ({name}) allowed"),
+        other => tracing::warn!("firewall UDP {port} ({name}) failed: {other:?}"),
     }
 }
 
