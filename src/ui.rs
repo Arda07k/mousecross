@@ -119,7 +119,14 @@ pub enum UiEvent {
     TestGlow,
     CancelXfer,
     JoinLan(String),
-    PhonePtr { dx: i32, dy: i32, down: Option<bool>, wheel: i16, horizontal: bool },
+    PhonePtr {
+        dx: i32,
+        dy: i32,
+        down: Option<bool>,
+        wheel: i16,
+        horizontal: bool,
+        target: Option<String>,
+    },
 }
 
 pub struct UiShared {

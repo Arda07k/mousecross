@@ -31,8 +31,8 @@ const PHONE_MANIFEST: &str = r##"{
   "short_name": "MouseCross",
   "start_url": "/mc",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#111111",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
   "icons": [{"src":"/icon.png","sizes":"180x180","type":"image/png","purpose":"any"}]
 }"##;
 
@@ -249,8 +249,18 @@ async fn ping() -> impl IntoResponse {
 }
 
 async fn who() -> impl IntoResponse {
-    let name = PC_NAME.read().map(|g| g.clone()).unwrap_or_default();
-    Json(serde_json::json!({ "ok": true, "name": name }))
+    let roster = PHONE_ROSTER.read().map(|g| g.clone()).unwrap_or_default();
+    let name = if roster.name.is_empty() {
+        PC_NAME.read().map(|g| g.clone()).unwrap_or_default()
+    } else {
+        roster.name.clone()
+    };
+    let machines = if roster.machines.is_empty() {
+        vec![PhoneMachine { name: name.clone(), me: true, connected: true }]
+    } else {
+        roster.machines.clone()
+    };
+    Json(serde_json::json!({ "ok": true, "name": name, "machines": machines }))
 }
 
 #[derive(Deserialize)]
@@ -265,6 +275,8 @@ struct PtrBody {
     wheel: i16,
     #[serde(default)]
     horizontal: bool,
+    #[serde(default)]
+    target: Option<String>,
 }
 
 async fn ptr_open(
@@ -279,8 +291,19 @@ async fn ptr_open(
     let dx = body.dx.clamp(-500, 500);
     let dy = body.dy.clamp(-500, 500);
     let wheel = body.wheel.clamp(-800, 800);
-    if dx != 0 || dy != 0 || body.down.is_some() || wheel != 0 {
-        let _ = s.tx.send(UiEvent::PhonePtr { dx, dy, down: body.down, wheel, horizontal: body.horizontal });
+    let target = body.target.and_then(|s| {
+        let t = s.trim().to_string();
+        if t.is_empty() { None } else { Some(t) }
+    });
+    if dx != 0 || dy != 0 || body.down.is_some() || wheel != 0 || target.is_some() {
+        let _ = s.tx.send(UiEvent::PhonePtr {
+            dx,
+            dy,
+            down: body.down,
+            wheel,
+            horizontal: body.horizontal,
+            target,
+        });
     }
     (StatusCode::OK, Json(OkResp { ok: true, error: None }))
 }
@@ -601,7 +624,42 @@ struct Outbox {
 
 static OUTBOX: RwLock<Outbox> = RwLock::new(Outbox { rev: 0, text: String::new(), files: Vec::new() });
 static PC_NAME: RwLock<String> = RwLock::new(String::new());
+static PHONE_ROSTER: RwLock<PhoneRoster> = RwLock::new(PhoneRoster { name: String::new(), machines: Vec::new() });
 static NEXT_OUT_ID: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Clone, Default)]
+struct PhoneRoster {
+    name: String,
+    machines: Vec<PhoneMachine>,
+}
+
+#[derive(Clone, Serialize)]
+struct PhoneMachine {
+    name: String,
+    me: bool,
+    connected: bool,
+}
+
+/// This PC plus paired machines, so the phone pointer can pick a target.
+pub fn set_roster(name: String, machines: Vec<(String, bool)>) {
+    if !name.is_empty() {
+        if let Ok(mut g) = PC_NAME.write() {
+            *g = name.clone();
+        }
+    }
+    let list: Vec<PhoneMachine> = machines
+        .into_iter()
+        .map(|(n, connected)| PhoneMachine {
+            me: n == name,
+            name: n,
+            connected,
+        })
+        .collect();
+    if let Ok(mut g) = PHONE_ROSTER.write() {
+        g.name = name;
+        g.machines = list;
+    }
+}
 
 #[derive(Serialize)]
 struct OutFileView {

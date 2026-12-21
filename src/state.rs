@@ -278,6 +278,18 @@ impl Coordinator {
             paused: self.paused,
             game_mode: self.cfg.fullscreen_lock,
         });
+        crate::phone::set_roster(
+            self.cfg.name.clone(),
+            std::iter::once((self.cfg.name.clone(), true))
+                .chain(
+                    self.cfg
+                        .peers
+                        .iter()
+                        .filter(|p| p.enabled)
+                        .map(|p| (p.name.clone(), self.peers.contains_key(&p.name))),
+                )
+                .collect(),
+        );
         if let Some(ui) = &self.ui {
             let (control, control_peer) = match &self.control {
                 Control::Local => ("local", None),
@@ -1064,8 +1076,8 @@ impl Coordinator {
                 self.publish();
             }
             UiEvent::JoinLan(name) => self.join_lan(&name),
-            UiEvent::PhonePtr { dx, dy, down, wheel, horizontal } => {
-                self.on_phone_ptr(dx, dy, down, wheel, horizontal);
+            UiEvent::PhonePtr { dx, dy, down, wheel, horizontal, target } => {
+                self.on_phone_ptr(dx, dy, down, wheel, horizontal, target);
             }
         }
         None
@@ -1260,20 +1272,54 @@ impl Coordinator {
         self.publish();
     }
 
-    fn on_phone_ptr(&mut self, dx: i32, dy: i32, down: Option<bool>, wheel: i16, horizontal: bool) {
-        if let Control::Remote { peer, .. } = &self.control {
-            let peer = peer.clone();
-            if dx != 0 || dy != 0 {
-                self.send(&peer, Message::MouseMove { dx, dy });
-            }
-            if let Some(is_down) = down {
-                self.send(&peer, Message::MouseButton { button: MouseButton::Left, down: is_down });
-            }
-            if wheel != 0 {
-                self.send(&peer, Message::MouseWheel { delta: wheel, horizontal });
-            }
+    fn on_phone_ptr(
+        &mut self,
+        dx: i32,
+        dy: i32,
+        down: Option<bool>,
+        wheel: i16,
+        horizontal: bool,
+        target: Option<String>,
+    ) {
+        if matches!(self.control, Control::Controlled { .. }) {
             return;
         }
+        if let Some(name) = target.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            if name != self.cfg.name {
+                let already = matches!(&self.control, Control::Remote { peer, .. } if peer == name);
+                if !already {
+                    let ratio = crate::proto::encode_landing(self.cfg.button_landing_x, self.cfg.button_landing_y);
+                    self.go_remote(name.to_string(), None, ratio);
+                }
+                if matches!(&self.control, Control::Remote { peer, .. } if peer == name) {
+                    self.phone_ptr_to_peer(name, dx, dy, down, wheel, horizontal);
+                }
+                return;
+            }
+            if matches!(self.control, Control::Remote { .. }) {
+                self.return_local(None, true, true);
+            }
+        } else if let Control::Remote { peer, .. } = &self.control {
+            let peer = peer.clone();
+            self.phone_ptr_to_peer(&peer, dx, dy, down, wheel, horizontal);
+            return;
+        }
+        self.phone_ptr_local(dx, dy, down, wheel, horizontal);
+    }
+
+    fn phone_ptr_to_peer(&mut self, peer: &str, dx: i32, dy: i32, down: Option<bool>, wheel: i16, horizontal: bool) {
+        if dx != 0 || dy != 0 {
+            self.send(peer, Message::MouseMove { dx, dy });
+        }
+        if let Some(is_down) = down {
+            self.send(peer, Message::MouseButton { button: MouseButton::Left, down: is_down });
+        }
+        if wheel != 0 {
+            self.send(peer, Message::MouseWheel { delta: wheel, horizontal });
+        }
+    }
+
+    fn phone_ptr_local(&self, dx: i32, dy: i32, down: Option<bool>, wheel: i16, horizontal: bool) {
         if dx != 0 || dy != 0 {
             inject::mouse_move_rel(dx, dy);
         }

@@ -2,7 +2,7 @@
 ; Built by scripts\package.ps1 — do not run against a missing dist\staging folder.
 
 #define MyAppName "MouseCross"
-#define MyAppVersion "0.4.27"
+#define MyAppVersion "0.4.30"
 #define MyAppPublisher "MouseCross"
 #define MyAppURL "https://github.com/Arda07k/mousecross"
 #define MyAppExeName "mousecross.exe"

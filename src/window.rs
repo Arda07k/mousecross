@@ -37,6 +37,19 @@ fn url(port: u16) -> String {
     format!("http://127.0.0.1:{port}/?app=1")
 }
 
+fn is_settings_nav(dest: &str, port: u16) -> bool {
+    let dest = dest.trim();
+    if dest.starts_with("about:") {
+        return true;
+    }
+    let prefixes = [
+        format!("http://127.0.0.1:{port}"),
+        format!("http://localhost:{port}"),
+        format!("http://[::1]:{port}"),
+    ];
+    prefixes.iter().any(|p| dest == p.as_str() || dest.starts_with(&format!("{p}/")) || dest.starts_with(&format!("{p}?")))
+}
+
 /// Show the window, creating it if needed. Falls back to the browser when
 /// WebView2 is unavailable.
 pub fn open() {
@@ -132,6 +145,13 @@ fn run(port: u16) -> Result<()> {
             crate::tray::open_url(&url);
             NewWindowResponse::Deny
         })
+        .with_navigation_handler(move |dest| {
+            if is_settings_nav(&dest, port) {
+                return true;
+            }
+            crate::tray::open_url(&dest);
+            false
+        })
         .build(&Handle(hwnd));
     let webview = match built {
         Ok(w) => w,
@@ -190,6 +210,20 @@ unsafe fn create_window() -> Result<HWND> {
     let dark: u32 = 1;
     DwmSetWindowAttribute(hwnd, 20, &dark as *const u32 as *const _, 4);
     Ok(hwnd)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_settings_nav;
+
+    #[test]
+    fn settings_nav_stays_in_window() {
+        assert!(is_settings_nav("http://127.0.0.1:24950/?app=1", 24950));
+        assert!(is_settings_nav("http://127.0.0.1:24950/", 24950));
+        assert!(is_settings_nav("about:blank", 24950));
+        assert!(!is_settings_nav("http://192.168.1.15:24951/", 24950));
+        assert!(!is_settings_nav("https://github.com/", 24950));
+    }
 }
 
 unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {

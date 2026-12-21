@@ -3,62 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#111111">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#09090b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MouseCross">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Cache-Control" content="no-store">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/icon.png">
 <title>MouseCross</title>
 <style>
-  html,body{margin:0;background:#fff;color:#111;font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-  body{padding:16px 16px 40px}
-  h1{font-size:22px;margin:0}
-  h2{font-size:17px;margin:0 0 8px}
-  p{color:#444;margin:0 0 10px}
-  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
-  #link{font-size:13px;font-weight:700}
-  #link.ok{color:#0a7a2f} #link.bad{color:#c00}
-  .addr{font:20px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.03em;margin:8px 0}
+  :root{
+    --bg:#09090b;--fg:#fafafa;--muted:#a1a1aa;--card:#18181b;--line:rgba(255,255,255,.1);
+    --fill:rgba(255,255,255,.06);--ok:#4ade80;--err:#f87171;--btn:#fafafa;--btn-fg:#18181b;
+    --ease:cubic-bezier(.2,.8,.2,1);--r:16px;--tap:48px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI",sans-serif}
+  body{
+    padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+      max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    max-width:32rem;margin:0 auto;
+  }
+  button,textarea,input{font:inherit;color:inherit}
+  h1{font-size:1.35rem;letter-spacing:-.03em;margin:0;font-weight:650}
+  h2{font-size:.95rem;margin:0 0 .35rem;font-weight:650;letter-spacing:-.02em}
+  p{color:var(--muted);margin:0 0 .75rem}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{width:36px;height:36px;border-radius:10px;background:#000;box-shadow:0 0 0 1px var(--line);flex:none}
+  .sub{font-size:.78rem;color:var(--muted);margin-top:2px}
+  #link{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:650;
+    border-radius:999px;padding:.28rem .7rem;border:1px solid var(--line);background:var(--fill);color:var(--muted);white-space:nowrap}
+  #link::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  #link.ok{color:var(--ok);border-color:rgba(74,222,128,.28);background:rgba(74,222,128,.1)}
+  #link.ok::before{background:var(--ok)}
+  #link.bad{color:var(--err);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.1)}
+  #link.bad::before{background:var(--err)}
+  .addr-row{display:flex;gap:8px;align-items:stretch;margin:0 0 12px}
+  .addr{flex:1;min-width:0;font:15px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.03em;
+    padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--fill);
+    display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .row{display:flex;gap:8px}
   .row .btn{flex:1}
-  textarea,input[type=file]{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #ccc;border-radius:10px;background:#fff;color:#111}
-  textarea{min-height:100px;margin:0 0 8px}
-  .btn{display:block;width:100%;margin:8px 0 0;padding:14px;border:0;border-radius:10px;font:inherit;font-weight:700;background:#111;color:#fff}
-  .btn.sec{background:#eee;color:#111}
-  .btn:disabled{opacity:.45}
-  .tabs{display:flex;gap:8px;margin:12px 0}
-  .tabs button{flex:1;padding:10px;border-radius:10px;border:1px solid #ddd;background:#f6f6f6;font:inherit;font-weight:700}
-  .tabs button.on{background:#111;color:#fff;border-color:#111}
-  .card{margin:0 0 14px;padding:14px;border:1px solid #e5e5e5;border-radius:14px}
-  #inboxText{min-height:72px;background:#f6f6f6}
-  a.file{display:block;margin:8px 0 0;padding:12px;border-radius:10px;background:#f3f3f3;color:#111;text-decoration:none;font-weight:650}
-  img.shot{display:block;max-width:100%;border-radius:10px;margin-top:8px}
-  #msg,#inMsg,#sleepNote{margin-top:8px;min-height:1.2em;font-size:15px}
-  .ok{color:#0a7a2f} .err{color:#c00}
-  .bar{height:8px;background:#eee;border-radius:99px;overflow:hidden;margin-top:8px}
-  .bar i{display:block;height:100%;width:0;background:#111}
-  #pad{height:280px;border-radius:16px;background:#f3f3f3;touch-action:none;display:flex;align-items:center;justify-content:center;color:#666;font-weight:650}
-  .hint{font-size:13px;color:#666}
-  #home{margin-top:8px;padding:14px;border-radius:12px;background:#f3f3f3;font-size:15px}
-  #home ol{margin:0;padding-left:1.2em}
-  .hide{display:none}
+  textarea{width:100%;min-height:104px;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);
+    border-radius:12px;background:var(--fill);color:var(--fg);resize:vertical;outline:none}
+  textarea:focus{border-color:rgba(255,255,255,.28)}
+  #inboxText{min-height:76px;background:rgba(0,0,0,.25)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;width:100%;min-height:var(--tap);
+    margin:8px 0 0;padding:12px 16px;border:0;border-radius:12px;font-weight:650;font-size:.95rem;
+    background:var(--btn);color:var(--btn-fg);cursor:pointer}
+  .btn:active:not(:disabled){transform:scale(.98)}
+  .btn.sec{background:var(--fill);color:var(--fg);border:1px solid var(--line)}
+  .btn:disabled{opacity:.4}
+  .file-btn{position:relative;overflow:hidden;margin-top:8px}
+  .file-btn input{position:absolute;inset:0;opacity:0;font-size:48px;cursor:pointer}
+  .tabs{display:flex;gap:4px;margin:4px 0 14px;padding:4px;border-radius:14px;background:var(--fill);border:1px solid var(--line)}
+  .tabs button{flex:1;min-height:40px;padding:10px 8px;border:0;border-radius:11px;background:transparent;
+    color:var(--muted);font:inherit;font-weight:650;cursor:pointer}
+  .tabs button.on{background:var(--btn);color:var(--btn-fg)}
+  .card{margin:0 0 12px;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+  a.file{display:block;margin:8px 0 0;padding:14px;border-radius:12px;background:var(--fill);
+    color:var(--fg);text-decoration:none;font-weight:650;border:1px solid var(--line)}
+  img.shot{display:block;max-width:100%;border-radius:12px;margin-top:8px}
+  #msg,#inMsg,#sleepNote{margin-top:8px;min-height:1.2em;font-size:.88rem;color:var(--muted)}
+  .ok{color:var(--ok)!important} .err{color:var(--err)!important}
+  .bar{height:6px;background:var(--fill);border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:inherit}
+  #pad{min-height:240px;height:min(52dvh,420px);border-radius:18px;background:
+    radial-gradient(circle at 50% 42%, rgba(255,255,255,.07), transparent 62%), var(--fill);
+    border:1px solid var(--line);touch-action:none;display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-weight:650;user-select:none}
+  .hint{font-size:.8rem;color:var(--muted)}
+  .machines{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .machines button{flex:1;min-width:calc(50% - 4px);min-height:44px;padding:10px 12px;border-radius:12px;
+    border:1px solid var(--line);background:var(--fill);color:var(--fg);font:inherit;font-weight:650}
+  .machines button.on{background:var(--btn);color:var(--btn-fg);border-color:var(--btn)}
+  .machines button:disabled{opacity:.35}
+  #home{margin-top:8px;padding:14px 16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);font-size:.88rem}
+  #home ol{margin:.4rem 0 0;padding-left:1.2em;color:var(--muted)}
+  .foot{margin-top:8px;padding:0 2px 8px}
+  .hide{display:none!important}
+  body.pad-on #home,body.pad-on .foot{display:none}
+  @media(min-width:480px){
+    .machines button{min-width:30%}
+    #pad{height:min(56dvh,480px)}
+  }
+  @media(max-width:380px){
+    h1{font-size:1.15rem}
+    .btn,.tabs button,.machines button{font-size:.9rem}
+  }
 </style>
 </head>
 <body>
   <div class="top">
-    <div>
-      <h1 id="pcName">MouseCross</h1>
-      <div id="link">bakılıyor…</div>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 256 256" aria-hidden="true">
+        <rect width="256" height="256" rx="56" fill="#000"/>
+        <rect x="24" y="66" width="98" height="112" rx="12" fill="#fff"/>
+        <rect x="134" y="66" width="98" height="112" rx="12" fill="#fff"/>
+        <g transform="translate(98 74) scale(1.15)"><path d="M6 4 L6 78 L26 60 L40 94 L58 86 L44 52 L70 50 Z" fill="#000" stroke="#fff" stroke-width="10" stroke-linejoin="round"/></g>
+      </svg>
+      <div>
+        <h1 id="pcName">MouseCross</h1>
+        <div class="sub">iPhone</div>
+      </div>
     </div>
+    <div id="link">bakılıyor…</div>
   </div>
-  <div class="addr" id="addr"></div>
-  <div class="row">
-    <button class="btn" id="copyAddr" type="button">Adresi kopyala</button>
+  <div class="addr-row">
+    <div class="addr" id="addr"></div>
+    <button class="btn sec" id="copyAddr" type="button" style="width:auto;flex:none;margin:0;padding:0 14px">Kopyala</button>
   </div>
   <div id="sleepNote"></div>
   <div class="tabs">
@@ -78,11 +136,13 @@
     <div class="card">
       <h2>PC’ye gönder</h2>
       <textarea id="text" placeholder="Metni buraya yapıştır"></textarea>
-      <input type="file" id="files" multiple accept="*/*">
+      <label class="btn sec file-btn">Dosya veya fotoğraf seç
+        <input type="file" id="files" multiple accept="*/*">
+      </label>
       <div id="preview"></div>
       <div class="bar" id="bar" style="display:none"><i id="barFill"></i></div>
       <button class="btn" id="send" type="button">PC panosuna gönder</button>
-      <button class="btn sec" type="button" id="cancelSend" style="display:none">İptal</button>
+      <button class="btn sec hide" type="button" id="cancelSend">İptal</button>
       <button class="btn sec" type="button" id="clear">Temizle</button>
       <div id="msg"></div>
     </div>
@@ -92,11 +152,12 @@
     <div class="card">
       <h2>İşaretçi</h2>
       <p class="hint">Parmak fareyi taşır. Dokunuş tıklar. İki parmak tekerlek.</p>
-      <div id="pad">burada kaydır</div>
+      <div class="machines" id="padTargets"></div>
+      <div id="pad">kaydır</div>
     </div>
   </div>
 
-  <div class="hint">iOS: Ayarlar → Gizlilik → Yerel Ağ. Safari https yaparsa kopyala düğmesi adresi http olarak koyar.</div>
+  <p class="hint foot">Ayarlar → Gizlilik → Yerel Ağ açık olsun. Safari adresi https yaparsa Kopyala http verir.</p>
   <div id="home">
     <b>Ana ekrana sabitle</b>
     <ol>
@@ -161,12 +222,14 @@
     document.getElementById('panePad').classList.add('hide');
     document.getElementById('tabClip').classList.add('on');
     document.getElementById('tabPad').classList.remove('on');
+    document.body.classList.remove('pad-on');
   };
   document.getElementById('tabPad').onclick = function(){
     document.getElementById('panePad').classList.remove('hide');
     document.getElementById('paneClip').classList.add('hide');
     document.getElementById('tabPad').classList.add('on');
     document.getElementById('tabClip').classList.remove('on');
+    document.body.classList.add('pad-on');
   };
   async function holdWake(){
     try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
@@ -177,6 +240,35 @@
     if (document.hidden) note.textContent = 'Sayfa uyudu, açınca devam eder';
     else { note.textContent = ''; holdWake(); pull(); }
   });
+  var padTarget = '';
+  function renderMachines(j){
+    var box = document.getElementById('padTargets');
+    if (!box) return;
+    var list = j.machines || [];
+    if (!list.length && j.name) list = [{name:j.name, me:true, connected:true}];
+    if (!padTarget && j.name) padTarget = j.name;
+    if (padTarget && list.length && !list.some(function(m){ return m.name === padTarget; })) {
+      padTarget = (list[0] && list[0].name) || padTarget;
+    }
+    if (list.length <= 1) {
+      box.innerHTML = '';
+      return;
+    }
+    box.innerHTML = list.map(function(m){
+      var on = m.name === padTarget ? ' on' : '';
+      var dis = m.connected ? '' : ' disabled';
+      var label = m.me ? (m.name + ' · bu PC') : m.name;
+      return '<button type="button" data-name="'+esc(m.name)+'" class="'+on.trim()+'"'+dis+'>'+esc(label)+'</button>';
+    }).join('');
+    box.querySelectorAll('button').forEach(function(b){
+      b.onclick = function(){
+        if (b.disabled) return;
+        padTarget = b.getAttribute('data-name') || '';
+        box.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+        sendPtr({target: padTarget});
+      };
+    });
+  }
   async function status(){
     var link = document.getElementById('link');
     try {
@@ -185,6 +277,7 @@
       var w = await fetch('/who', {cache:'no-store'});
       var j = await w.json().catch(function(){return {};});
       if (j.name) document.getElementById('pcName').textContent = j.name;
+      renderMachines(j);
       link.textContent = 'bağlı';
       link.className = 'ok';
     } catch (e) {
@@ -309,7 +402,7 @@
     try{
       if(list.length){
         bar.style.display='block';
-        document.getElementById('cancelSend').style.display='block';
+        document.getElementById('cancelSend').classList.remove('hide');
         var batch=Math.random().toString(36).slice(2);
         var sentBefore=0;
         for(var n=0;n<list.length;n++){
@@ -328,7 +421,7 @@
           sentBefore += buf.byteLength;
         }
         bar.style.display='none';
-        document.getElementById('cancelSend').style.display='none';
+        document.getElementById('cancelSend').classList.add('hide');
       }
       if(text.trim()){
         var r2=await fetch(withTok(base()+'/text'),{method:'POST',headers:{'content-type':'application/json','x-mc-token':token()},body:JSON.stringify({text:text})});
@@ -339,7 +432,7 @@
       textEl.value=''; filesEl.value=''; preview.innerHTML='';
     }catch(e){
       bar.style.display='none';
-      document.getElementById('cancelSend').style.display='none';
+      document.getElementById('cancelSend').classList.add('hide');
       setMsg(msg,String(e.message||e), false);
     }
     finally{send.disabled=false; startPolls();}
@@ -350,6 +443,7 @@
   var pointers={};
   var moved=0;
   function sendPtr(body){
+    if (padTarget && !body.target) body.target = padTarget;
     fetch(withTok('/ptr'),{method:'POST',headers:{'content-type':'application/json','x-mc-token':token()},body:JSON.stringify(body)}).catch(function(){});
   }
   pad.addEventListener('pointerdown', function(e){

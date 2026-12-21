@@ -277,20 +277,28 @@
   .phone-qr svg{width:100%!important;height:100%!important;max-width:100%;max-height:100%;display:block;shape-rendering:crispEdges}
   .phone-qr .empty{padding:28px 8px;text-align:center;line-height:1.4}
   .phone-meta{min-width:0}
+  .phone-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+  .phone-push{margin-top:.85rem;padding-top:.85rem;border-top:1px solid var(--border)}
+  .phone-push .t{font-weight:600}
+  .phone-push .d{color:var(--muted-fg);font-size:12px;margin:.2rem 0 .6rem}
   .meter{height:6px;background:var(--muted);border-radius:999px;margin-top:8px;overflow:hidden}
   .meter > div{height:100%;width:0;background:var(--primary);border-radius:999px;transition:width .25s var(--ease)}
   .event-log{max-height:22rem;overflow:auto;border:1px solid var(--border);border-radius:var(--radius);padding:.35rem .15rem;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-fg);background:oklch(0.145 0 0 / .35)}
   .event-log div{padding:.28rem .7rem;border-radius:calc(var(--radius) - 4px)}
   .event-log div:hover{background:oklch(1 0 0 / 4%)}
-  @media(max-width:720px){.phone-grid{grid-template-columns:1fr}.phone-qr{width:220px;height:220px}}
-  .setup{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:1.25rem;background:oklch(0.145 0 0 / .8);backdrop-filter:blur(8px)}
-  body.setup-on .app{pointer-events:none}
-  body.setup-on .setup{display:flex;animation:fade .2s var(--ease)}
-  .setup[hidden]{display:none!important}
-  .setup-card{width:min(32rem,100%);background:var(--card);border:1px solid var(--border);border-radius:calc(var(--radius) + 6px);padding:1.4rem 1.4rem 1.2rem;box-shadow:0 24px 80px oklch(0 0 0 / .5);animation:pop .22s var(--ease)}
-  .setup-kicker{font-size:.75rem;font-weight:500;color:var(--muted-fg)}
-  .setup h2{margin:.4rem 0 0;font-size:1.35rem;letter-spacing:-.03em;font-weight:600}
-  .setup .lead{color:var(--muted-fg);margin:.4rem 0 1rem;font-size:.875rem}
+  @media(max-width:720px){
+    .phone-grid{grid-template-columns:1fr;justify-items:center}
+    .phone-qr{width:min(240px,72vw);height:auto;aspect-ratio:1;margin:0 auto}
+    .phone-meta{width:100%}
+    .phone-actions,.phone-push .btn{width:100%}
+    .phone-actions .btn,.phone-push .btn{flex:1;min-height:2.75rem;width:100%}
+    #sec-phone .toggle-row{flex-wrap:wrap;gap:.75rem}
+    #sec-phone .toggle-row .d{font-size:.78rem}
+  }
+  .pair-wizard{max-width:32rem}
+  .pair-wizard h2{margin:.15rem 0 0;font-size:1.35rem;letter-spacing:-.03em;font-weight:600}
+  .pair-wizard .lead{color:var(--muted-fg);margin:.4rem 0 1rem;font-size:.875rem}
+  .setup-kicker{font-size:.75rem;font-weight:500;color:var(--muted-fg);margin-bottom:.15rem}
   .steps{display:flex;gap:.4rem;margin-bottom:1.1rem}
   .steps span{flex:1;text-align:center;font-size:.75rem;font-weight:500;padding:.4rem .4rem;border-radius:999px;border:1px solid var(--border);color:var(--muted-fg);transition:background .15s var(--ease),color .15s var(--ease)}
   .steps span.on{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
@@ -368,84 +376,6 @@
   setTimeout(done, 1650);
 })();
 </script>
-<div id="setup" class="setup" hidden>
-  <div class="setup-card">
-    <div class="setup-kicker">MouseCross kurulum</div>
-    <div class="steps" id="setupSteps">
-      <span data-s="1">1 · Bu PC</span>
-      <span data-s="2">2 · Eşleştir</span>
-      <span data-s="3">3 · Bağlantı</span>
-    </div>
-    <div id="setup1">
-      <h2>Önce bu bilgisayar</h2>
-      <p class="lead">Eşleştirme bitmeden bağlantı ayarları açılmaz. İki PC de aynı Wi-Fi’de olsun.</p>
-      <label class="field">Bu PC’nin adı
-        <input type="text" id="setupName" placeholder="masaustu" autocomplete="off">
-      </label>
-      <div class="muted" id="setupIp" style="margin-top:.7rem;font-size:.8rem"></div>
-      <div class="setup-actions">
-        <button class="btn ghost grow" type="button" onclick="closeSetup(true)">Şimdilik atla</button>
-        <button class="btn primary" type="button" onclick="setupNext(2)">Devam</button>
-      </div>
-    </div>
-    <div id="setup2" hidden>
-      <h2>Diğer bilgisayarla eşleş</h2>
-      <p class="lead">Aynı Wi-Fi. Birinde kod görünür, diğerinde 8 haneyi yaz — otomatik bağlanır.</p>
-      <div id="setupFound"></div>
-      <div class="choice" id="setupChoice">
-        <button type="button" onclick="setupMode('host')"><b>Kodu göster</b><span>5 dakika açık kalır. Karşıya söyle.</span></button>
-        <button type="button" onclick="setupMode('join')"><b>Kodu yaz</b><span>8 hane bitince kendiliğinden eşleşir.</span></button>
-      </div>
-      <div id="setupHost" hidden style="margin-top:1rem">
-        <div class="muted" style="font-size:.8rem;margin-bottom:.45rem;text-align:center">Diğer bilgisayar bu ekranın hangi yanında?</div>
-        <div class="edge-pick">
-          <span></span>
-          <button type="button" data-edge="top" onclick="pickEdge('top')">Üst</button>
-          <span></span>
-          <button type="button" data-edge="left" onclick="pickEdge('left')">Sol</button>
-          <div class="me">bu PC</div>
-          <button type="button" data-edge="right" class="on" onclick="pickEdge('right')">Sağ</button>
-          <span></span>
-          <button type="button" data-edge="bottom" onclick="pickEdge('bottom')">Alt</button>
-          <span></span>
-        </div>
-        <div class="pin-view" id="setupPinView" style="margin-top:.7rem"><b>—</b><span></span><b>—</b></div>
-        <div class="fresh"><i id="setupFresh"></i></div>
-        <div class="muted" style="font-size:.78rem;margin-top:.45rem;text-align:center" id="setupHostHint">Karşı PC aynı Wi-Fi’de 8 haneyi yazsın. 5 dk.</div>
-        <div class="setup-actions" style="margin-top:.6rem">
-          <button class="btn outline" type="button" onclick="setupMakeCode()">Yenile</button>
-          <button class="btn outline" type="button" onclick="copySetupCode()">Kopyala</button>
-        </div>
-        <textarea class="code" id="setupCode" readonly hidden></textarea>
-      </div>
-      <div id="setupJoin" hidden style="margin-top:1rem">
-        <label class="field" id="setupPinLab">8 haneli kod
-          <input class="pin" id="setupPin" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="1234 5678" oninput="onPinInput('setupPin')">
-        </label>
-        <details class="adv" style="margin-top:.8rem">
-          <summary>Uzun MC1 kodu</summary>
-          <label class="field" id="setupMc1Lab">Yapıştır
-            <textarea class="code" id="setupPaste" placeholder="MC1.…"></textarea>
-          </label>
-          <button class="btn outline sm" type="button" onclick="pairKind='mc1';setupApply()">MC1 ile eşleş</button>
-        </details>
-      </div>
-      <div class="setup-actions">
-        <button class="btn ghost" type="button" onclick="setupGo(1)">Geri</button>
-        <button class="btn ghost grow" type="button" onclick="closeSetup(true)">Şimdilik atla</button>
-        <button class="btn primary" type="button" id="setupHostNext" hidden onclick="setupGo(3)">Kodu verdim, devam</button>
-      </div>
-    </div>
-    <div id="setup3" hidden>
-      <h2>Bağlantı hazır</h2>
-      <p class="lead">Makineler, iPhone ve kısayollar panelde. Geçiş: Ctrl+Alt ve ok tuşu.</p>
-      <div class="setup-actions">
-        <button class="btn ghost" type="button" onclick="setupGo(2)">Geri</button>
-        <button class="btn primary" type="button" onclick="setupFinish()">Bağlantı ekranını aç</button>
-      </div>
-    </div>
-  </div>
-</div>
 <div class="app">
 <aside class="sidebar" id="sidebar">
   <div class="brand">
@@ -482,7 +412,6 @@
     <a href="#sec-hotkeys" data-nav>Kısayollar</a>
     <a href="#sec-events" data-nav>Günlük</a>
     <a href="#sec-about" data-nav>Hakkında</a>
-    <a href="#setup" data-setup>Kurulum sihirbazı</a>
   </nav>
   <div class="side-foot" id="sideFoot">yerel ayarlar</div>
 </aside>
@@ -669,15 +598,15 @@
                 <select id="phoneIp" onchange="showPhoneLink()"></select>
               </label>
               <label class="field">Safari’de aç <input type="text" id="phoneUrl" readonly></label>
-              <div class="row" style="gap:8px;flex-wrap:wrap">
+              <div class="phone-actions">
                 <button class="btn outline sm" onclick="copyPhone()">Adresi kopyala</button>
                 <button class="btn outline sm" onclick="openPhone()">Bu PC’de aç</button>
               </div>
               <div id="qrChecks"></div>
               <div id="qrWhy" class="muted" style="font-size:12px;line-height:1.45;margin-top:6px"></div>
-              <div style="margin-top:.85rem;padding-top:.85rem;border-top:1px solid var(--border)">
-                <div class="t" style="font-weight:600">PC’den iPhone’a</div>
-                <div class="d" style="color:var(--muted-fg);font-size:12px;margin:.2rem 0 .6rem">iPhone’da sayfa açık kalsın. Metin kopyalanır, dosyaya dokununca iner. Tepsi menüsünde de “Panoyu iPhone’a gönder” var.</div>
+              <div class="phone-push">
+                <div class="t">PC’den iPhone’a</div>
+                <div class="d">iPhone’da sayfa açık kalsın. Metin kopyalanır, dosyaya dokununca iner. Tepsi menüsünde de “Panoyu iPhone’a gönder” var.</div>
                 <button class="btn primary sm" type="button" onclick="pushClipboard()">Panodaki metni / dosyayı gönder</button>
                 <label class="field" style="margin-top:.7rem">ya da buraya yaz
                   <textarea class="code" id="phonePushText" placeholder="iPhone’a gidecek metin"></textarea>
@@ -694,35 +623,99 @@
     </section>
 
     <section class="section" id="sec-pair">
-      <div class="card">
-        <div class="card-h"><h2>Eşleşme kodu</h2></div>
+      <div class="card pair-wizard">
         <div class="card-b">
-          <div class="grid">
-            <div class="stack col-6">
-              <label class="field">Komşu bu kenardan girer
-                <select id="invite_edge"></select>
-              </label>
-              <div class="pin-view" id="invitePinView"><b>—</b><span></span><b>—</b></div>
-              <div class="fresh"><i id="inviteFresh"></i></div>
-              <div class="muted" style="font-size:12px" id="inviteFreshLab">Kod 5 dakika geçerli. Karşı PC aynı Wi-Fi’de yazsın.</div>
-              <div class="row" style="gap:8px">
-                <button class="btn outline sm" onclick="makeInvite()">Yenile</button>
-                <button class="btn outline sm" onclick="copyInvite()">Kopyala</button>
-              </div>
-              <div class="muted" style="font-size:12px" id="localIpHint"></div>
-              <textarea class="code" id="invite_code" readonly hidden></textarea>
+          <div class="setup-kicker">Eşleşme</div>
+          <div class="steps" id="setupSteps">
+            <span data-s="1">1 · Bu PC</span>
+            <span data-s="2">2 · Nasıl</span>
+            <span data-s="3">3 · Kod</span>
+            <span data-s="4">4 · Hazır</span>
+          </div>
+          <select id="invite_edge" hidden></select>
+          <textarea class="code" id="invite_code" readonly hidden></textarea>
+          <input class="pin" id="pair_pin" hidden>
+          <textarea class="code" id="pair_code" hidden></textarea>
+          <div class="pair-view" id="pairCells" hidden></div>
+          <div class="pin-view" id="invitePinView" hidden></div>
+          <div class="fresh" hidden><i id="inviteFresh"></i></div>
+          <div class="muted" id="inviteFreshLab" hidden></div>
+          <div class="muted" id="localIpHint" hidden></div>
+          <div id="setup1">
+            <h2>Önce bu bilgisayar</h2>
+            <p class="lead">İki PC de aynı Wi-Fi’de olsun. Adı kaydet, sonra nasıl eşleşeceğini seç.</p>
+            <label class="field">Bu PC’nin adı
+              <input type="text" id="setupName" placeholder="masaustu" autocomplete="off">
+            </label>
+            <div class="muted" id="setupIp" style="margin-top:.7rem;font-size:.8rem"></div>
+            <div class="setup-actions">
+              <button class="btn ghost grow" type="button" onclick="closeSetup(true)">Şimdilik atla</button>
+              <button class="btn primary" type="button" onclick="setupNext(2)">Devam</button>
             </div>
-            <div class="stack col-6">
-              <label class="field">Karşı PC’nin 8 hanesi
-                <input class="pin" id="pair_pin" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="1234 5678" oninput="onPinInput('pair_pin')">
+          </div>
+          <div id="setup2" hidden>
+            <h2>Nasıl eşleşecek?</h2>
+            <p class="lead">Birini seç. Karşı PC’de de MouseCross açık olsun.</p>
+            <div id="setupFound"></div>
+            <div class="choice" id="setupChoice">
+              <button type="button" onclick="setupMode('host')"><b>Kodu göster</b><span>5 dakika açık kalır. Karşıya söyle.</span></button>
+              <button type="button" onclick="setupMode('join')"><b>Kodu yaz</b><span>8 hane bitince kendiliğinden eşleşir.</span></button>
+            </div>
+            <div class="setup-actions">
+              <button class="btn ghost" type="button" onclick="setupGo(1)">Geri</button>
+              <button class="btn ghost grow" type="button" onclick="closeSetup(true)">Şimdilik atla</button>
+            </div>
+          </div>
+          <div id="setup3" hidden>
+            <div id="setupHost" hidden>
+              <h2>Kodu karşıya söyle</h2>
+              <p class="lead">Diğer bilgisayar bu ekranın hangi yanında?</p>
+              <div class="edge-pick">
+                <span></span>
+                <button type="button" data-edge="top" onclick="pickEdge('top')">Üst</button>
+                <span></span>
+                <button type="button" data-edge="left" onclick="pickEdge('left')">Sol</button>
+                <div class="me">bu PC</div>
+                <button type="button" data-edge="right" class="on" onclick="pickEdge('right')">Sağ</button>
+                <span></span>
+                <button type="button" data-edge="bottom" onclick="pickEdge('bottom')">Alt</button>
+                <span></span>
+              </div>
+              <div class="pin-view" id="setupPinView"><b>—</b><span></span><b>—</b></div>
+              <div class="fresh"><i id="setupFresh"></i></div>
+              <div class="muted" style="font-size:.78rem;margin-top:.45rem;text-align:center" id="setupHostHint">Karşı PC aynı Wi-Fi’de 8 haneyi yazsın. 5 dk.</div>
+              <div class="setup-actions" style="margin-top:.6rem">
+                <button class="btn outline" type="button" onclick="setupMakeCode()">Yenile</button>
+                <button class="btn outline" type="button" onclick="copySetupCode()">Kopyala</button>
+              </div>
+              <textarea class="code" id="setupCode" readonly hidden></textarea>
+            </div>
+            <div id="setupJoin" hidden>
+              <h2>8 haneyi yaz</h2>
+              <p class="lead">Karşı PC’deki kodu yaz. 8. rakamda kendiliğinden bağlanır.</p>
+              <label class="field" id="setupPinLab">8 haneli kod
+                <input class="pin" id="setupPin" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="1234 5678" oninput="onPinInput('setupPin')">
               </label>
-              <div class="muted" style="font-size:12px;margin:.4rem 0 .8rem">8 hane dolunca kendiliğinden eşleşir ve çalışır.</div>
-              <details class="adv">
+              <details class="adv" style="margin-top:.8rem">
                 <summary>Uzun MC1 kodu</summary>
-                <textarea class="code" id="pair_code" placeholder="MC1.…" oninput="showPairCells()"></textarea>
-                <div class="pair-view" id="pairCells" hidden></div>
-                <button class="btn outline sm" type="button" onclick="pairKind='mc1';applyPair()">MC1 uygula</button>
+                <label class="field" id="setupMc1Lab">Yapıştır
+                  <textarea class="code" id="setupPaste" placeholder="MC1.…"></textarea>
+                </label>
+                <button class="btn outline sm" type="button" onclick="pairKind='mc1';setupApply()">MC1 ile eşleş</button>
               </details>
+            </div>
+            <div class="setup-actions">
+              <button class="btn ghost" type="button" onclick="setupGo(2)">Geri</button>
+              <button class="btn ghost grow" type="button" onclick="closeSetup(true)">Şimdilik atla</button>
+              <button class="btn primary" type="button" id="setupHostNext" hidden onclick="setupGo(4)">Kodu verdim, devam</button>
+            </div>
+          </div>
+          <div id="setup4" hidden>
+            <h2>Bağlantı hazır</h2>
+            <p class="lead">Kenara götür, ya da Ctrl+Alt ve ok tuşu. Gerekirse MouseCross bir kez yeniden başlar.</p>
+            <div class="setup-actions">
+              <button class="btn ghost" type="button" onclick="setupGo(2)">Geri</button>
+              <button class="btn primary" type="button" onclick="setupFinish()">Ana sayfaya git</button>
             </div>
           </div>
         </div>
@@ -827,7 +820,7 @@ function applyMasks(){
   const found = $("#foundList");
   if(found){
     const list = snap.discovered || [];
-    found.innerHTML = list.length ? `<div class="muted" style="font-size:12px;margin-bottom:.4rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("") : `<div class="empty">Wi-Fi’de henüz başka MouseCross yok. Diğer PC’de 0.4.27 açık olsun.</div>`;
+    found.innerHTML = list.length ? `<div class="muted" style="font-size:12px;margin-bottom:.4rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("") : `<div class="empty">Wi-Fi’de henüz başka MouseCross yok. Diğer PC’de 0.4.30 açık olsun.</div>`;
     paintLivePin(snap);
     fillSetupFound(list);
   }
@@ -982,7 +975,7 @@ function fillSetupFound(list){
   const box = $("#setupFound");
   if(!box) return;
   if(!list || !list.length){ box.innerHTML = ""; return; }
-  box.innerHTML = `<div class="muted" style="font-size:12px;margin-bottom:.35rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b></div><button class="btn sm primary" type="button" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("");
+  box.innerHTML = `<div class="muted" style="font-size:12px;margin-bottom:.35rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b></div><button class="btn sm primary" type="button" onclick="setupJoinLan('${esc(f.name)}')">Bağlan</button></div>`).join("");
 }
 function onPinInput(id){
   const el = $("#"+id);
@@ -1005,7 +998,7 @@ const NAV_LEADS = {
   "sec-peers":"Her iki bilgisayar da diğerini listeler.",
   "sec-phone":"Aynı Wi-Fi. Kodu Safari ile aç.",
   "sec-general":"Kimlik, pano ve kenar geçişi.",
-  "sec-pair":"Aynı Wi-Fi. 8 haneyi yaz, otomatik bağlanır.",
+  "sec-pair":"Adım adım. Aynı Wi-Fi, 8 haneli kod.",
   "sec-hotkeys":"Örnek: ctrl+alt+1, shift+mouse4, win+f9.",
   "sec-events":"Son bağlantı ve geçişler.",
   "sec-about":"Sürüm ve ayar dosyası."
@@ -1290,7 +1283,12 @@ async function copyPhone(){
   try{ await navigator.clipboard.writeText(v); toast("Adres kopyalandı"); }
   catch(e){ toast("Kopyalanamadı", true); }
 }
-function openPhone(){ const el=$("#phoneUrl"); const v=(el && (el.dataset.real||el.value)||"").trim(); if(v) location.href=v; }
+function openPhone(){
+  const el=$("#phoneUrl");
+  const v=(el && (el.dataset.real||el.value)||"").trim();
+  if(!v){ toast("iPhone sayfası kapalı veya IP yok", true); return; }
+  window.open(v, "_blank");
+}
 async function pushClipboard(){
   try{
     const r = await fetch("/api/phone-push",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({clipboard:true})});
@@ -1350,8 +1348,8 @@ async function applyPair(){
     if(window._fromSetup){
       window._fromSetup = false;
       window._setupRestart = !!j.restart_required;
-      toast(pairKind==="pin" ? "Kod gönderildi. Karşı PC’de kod açık kalsın." : "Eşleşti. Bağlantı ekranını açınca uygulanır.");
-      setupGo(3);
+      toast(pairKind==="pin" ? "Kod gönderildi. Eşleşince hazır adımına geçer." : "Eşleşti.");
+      setupGo(4);
       return;
     }
     const pinWait = pairKind==="pin" && !j.restart_required;
@@ -1563,7 +1561,7 @@ async function load(resetForm){
     const r = await fetch("/api/state"); snap = await r.json();
     renderStatus();
     if(resetForm || !cfg){ cfg = JSON.parse(JSON.stringify(snap.config)); dirty=false; $("#footerMsg").textContent=""; document.querySelector(".footer")?.classList.remove("dirty"); renderForm(); }
-    if(setupNeeded() && !document.body.classList.contains("setup-on")) openSetup();
+    if(setupNeeded() && !window._setupOpened){ window._setupOpened = true; openSetup(); }
   }catch(e){ $("#subtitle").textContent="MouseCross çalışmıyor gibi görünüyor"; }
 }
 let setupEdge = "right";
@@ -1572,15 +1570,13 @@ function setupNeeded(){
   return localStorage.getItem("mc-setup-done")!=="1";
 }
 function openSetup(){
-  document.body.classList.add("setup-on");
-  $("#setup").hidden = false;
   fillSetup();
   setupGo(1);
+  setNav("sec-pair");
 }
 function closeSetup(done){
   if(done) localStorage.setItem("mc-setup-done","1");
-  document.body.classList.remove("setup-on");
-  $("#setup").hidden = true;
+  setNav("sec-status");
 }
 function fillSetup(){
   if(!cfg) return;
@@ -1590,7 +1586,7 @@ function fillSetup(){
   $("#setupIp").textContent = ip ? ("Bu PC’nin Wi-Fi adresi: "+maskText(ip)) : "Wi-Fi adresi henüz yok. Aynı ağa bağlan.";
 }
 function setupGo(step){
-  for(const id of ["setup1","setup2","setup3"]){
+  for(const id of ["setup1","setup2","setup3","setup4"]){
     const el = document.getElementById(id);
     if(el) el.hidden = id !== "setup"+step;
   }
@@ -1607,24 +1603,25 @@ async function setupNext(step){
       $("#f_name").value = name;
       await save();
     }
-    $("#setupChoice").hidden = false;
-    $("#setupHost").hidden = true;
-    $("#setupJoin").hidden = true;
-    $("#setupHostNext").hidden = true;
   }
   setupGo(step);
 }
 function setupMode(mode){
-  $("#setupChoice").hidden = true;
+  setupGo(3);
   $("#setupHost").hidden = mode!=="host";
   $("#setupJoin").hidden = mode!=="join";
   $("#setupHostNext").hidden = mode!=="host";
   if(mode==="host") setupMakeCode();
   if(mode==="join") setTimeout(()=>{ const i=$("#setupPin"); if(i) i.focus(); }, 40);
 }
+function setupJoinLan(name){
+  act("join-lan", name);
+  localStorage.setItem("mc-setup-done","1");
+  setupGo(4);
+}
 function pickEdge(edge){
   setupEdge = edge;
-  document.querySelectorAll("[data-edge]").forEach(b=>b.classList.toggle("on", b.getAttribute("data-edge")===edge));
+  document.querySelectorAll(".edge-pick [data-edge]").forEach(b=>b.classList.toggle("on", b.getAttribute("data-edge")===edge));
 }
 async function setupMakeCode(){
   const name = $("#setupName").value.trim();
@@ -1675,10 +1672,10 @@ window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.return
 document.querySelectorAll("#nav a").forEach(a=>{
   a.addEventListener("click", ev=>{
     ev.preventDefault();
-    if(a.hasAttribute("data-setup")){ openSetup(); closeNav(); return; }
     if(dirty && !confirm("Kaydedilmemiş değişiklik var. Kaydetmeden bu bölüme geçilsin mi?")) return;
     const id = a.getAttribute("href").slice(1);
     setNav(id);
+    if(id==="sec-pair"){ fillSetup(); setupGo(1); }
     closeNav();
   });
 });
