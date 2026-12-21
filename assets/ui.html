@@ -411,7 +411,7 @@
     <a href="#sec-pair" data-nav>Eşleşme</a>
     <a href="#sec-hotkeys" data-nav>Kısayollar</a>
     <a href="#sec-events" data-nav>Günlük</a>
-    <a href="#sec-about" data-nav>Hakkında</a>
+    <a href="#sec-about" data-nav>Güncellemeleri Denetle</a>
   </nav>
   <div class="side-foot" id="sideFoot">yerel ayarlar</div>
 </aside>
@@ -751,14 +751,14 @@
 
     <section class="section" id="sec-about">
       <div class="card">
-        <div class="card-h"><h2>Hakkında</h2><p class="desc" id="aboutVer">MouseCross</p></div>
+        <div class="card-h"><h2>Güncellemeleri Denetle</h2><p class="desc" id="aboutVer">MouseCross</p></div>
         <div class="card-b stack">
-          <div class="muted" style="font-size:13px">Protokol v2 — eski laptop’larla eşleşme bozulmaz. Windows only.</div>
-          <div class="muted" style="font-size:13px" id="updateHint">GitHub’dan son Setup iner, UAC ile kurulur. Secret durur.</div>
+          <div class="muted" style="font-size:13px">GitHub’daki son Setup iner, UAC ile mevcut kurulumun üzerine yazar. Secret ve eşleşme durur.</div>
+          <div class="muted" style="font-size:13px" id="updateHint">Protokol v2 — eski laptop’larla eşleşme bozulmaz.</div>
           <div class="muted" style="font-size:13px" id="updateStatus"></div>
           <label class="field">Yapılandırma dosyası <input type="text" id="cfgPath" readonly></label>
           <div class="row" style="gap:8px;flex-wrap:wrap">
-            <button class="btn primary sm" id="updateBtn" onclick="installUpdate()">Güncelle ve kur</button>
+            <button class="btn primary sm" id="updateBtn" onclick="installUpdate()">Güncellemeleri denetle</button>
             <button class="btn outline sm" onclick="copyCfgPath()">Yolu kopyala</button>
             <button class="btn outline sm" onclick="exportCfg()">Ayarları dışa aktar</button>
             <button class="btn outline sm" onclick="act('open-logs')">Günlük klasörü</button>
@@ -788,7 +788,7 @@ const LAND_CELLS = [
 const NAV_TITLES = {
   "sec-status":"Ana sayfa","sec-general":"Ayarlar",
   "sec-peers":"Makineler","sec-phone":"iPhone","sec-pair":"Eşleşme","sec-hotkeys":"Kısayollar",
-  "sec-events":"Günlük","sec-about":"Hakkında"
+  "sec-events":"Günlük","sec-about":"Güncellemeleri Denetle"
 };
 let snap = null, cfg = null, dirty = false;
 
@@ -820,7 +820,7 @@ function applyMasks(){
   const found = $("#foundList");
   if(found){
     const list = snap.discovered || [];
-    found.innerHTML = list.length ? `<div class="muted" style="font-size:12px;margin-bottom:.4rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("") : `<div class="empty">Wi-Fi’de henüz başka MouseCross yok. Diğer PC’de 0.4.30 açık olsun.</div>`;
+    found.innerHTML = list.length ? `<div class="muted" style="font-size:12px;margin-bottom:.4rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("") : `<div class="empty">Wi-Fi’de henüz başka MouseCross yok. Diğer PC’de 0.4.31 açık olsun.</div>`;
     paintLivePin(snap);
     fillSetupFound(list);
   }
@@ -1001,7 +1001,7 @@ const NAV_LEADS = {
   "sec-pair":"Adım adım. Aynı Wi-Fi, 8 haneli kod.",
   "sec-hotkeys":"Örnek: ctrl+alt+1, shift+mouse4, win+f9.",
   "sec-events":"Son bağlantı ve geçişler.",
-  "sec-about":"Sürüm ve ayar dosyası."
+  "sec-about":"GitHub’dan son Setup iner, UAC ile üzerine yazar."
 };
 function setNav(id){
   if(!document.getElementById(id)?.classList.contains("section") || id==="sec-overview") id = "sec-status";
@@ -1219,7 +1219,7 @@ function collect(){
 }
 function installUpdate(){
   act("install-update");
-  toast("Son sürüm indiriliyor. UAC gelince onayla.");
+  toast("GitHub’dan son Setup indiriliyor. UAC gelince onayla.");
 }
 function openUpdate(){ installUpdate(); }
 async function copyCfgPath(){
