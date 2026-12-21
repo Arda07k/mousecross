@@ -152,11 +152,28 @@
   .btn.danger{background:transparent;border-color:oklch(0.704 0.191 22.216 / .45);color:var(--err-fg)}.btn.danger:hover{background:oklch(0.704 0.191 22.216 / .12)}
   .btn.sm{min-height:2rem;padding:.25rem .65rem;font-size:.75rem}
   .btn.icon{padding:0;width:2.25rem;height:2.25rem}
-  .switch{position:relative;width:2.25rem;height:1.25rem;border-radius:999px;background:var(--input);border:1px solid transparent;cursor:pointer;flex:none;padding:0;transition:background .2s var(--ease)}
-  .switch::after{content:"";position:absolute;top:2px;left:2px;width:1rem;height:1rem;border-radius:50%;background:var(--foreground);box-shadow:0 1px 2px oklch(0 0 0 / .4);transition:transform .2s var(--ease),background .2s var(--ease)}
-  .switch[aria-checked=true]{background:var(--primary)}
-  .switch[aria-checked=true]::after{transform:translateX(1rem);background:var(--primary-fg)}
-  .switch:focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+  button.switch{
+    appearance:none;-webkit-appearance:none;
+    display:inline-block;position:relative;box-sizing:border-box;
+    width:40px;height:22px;min-width:40px;min-height:22px;max-width:40px;max-height:22px;
+    margin:0;padding:0;border:0;border-radius:999px;flex:none;vertical-align:middle;
+    background:oklch(0.32 0 0);box-shadow:inset 0 0 0 1px oklch(1 0 0 / 12%);
+    cursor:pointer;color:transparent;font-size:0;line-height:0;overflow:hidden;
+    transition:background .18s var(--ease),box-shadow .18s var(--ease);
+  }
+  button.switch::before,button.switch::after{pointer-events:none}
+  button.switch::after{
+    content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+    background:oklch(0.96 0 0);box-shadow:0 1px 2px oklch(0 0 0 / .45);
+    transition:transform .18s var(--ease),background .18s var(--ease);
+  }
+  button.switch[aria-checked=true]{background:var(--primary);box-shadow:inset 0 0 0 1px oklch(1 0 0 / 8%)}
+  button.switch[aria-checked=true]::after{transform:translateX(18px);background:var(--primary-fg)}
+  button.switch:hover{filter:brightness(1.08)}
+  button.switch:active{filter:brightness(.96)}
+  button.switch:focus{outline:none}
+  button.switch:focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+  button.switch::-moz-focus-inner{border:0;padding:0}
   .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;padding:.8rem 0}
   .toggle-row + .toggle-row{border-top:1px solid var(--border)}
   .toggle-row .t{font-weight:500;font-size:.8125rem}.toggle-row .d{color:var(--muted-fg);font-size:.75rem;margin-top:.15rem;line-height:1.45}
@@ -820,7 +837,7 @@ function applyMasks(){
   const found = $("#foundList");
   if(found){
     const list = snap.discovered || [];
-    found.innerHTML = list.length ? `<div class="muted" style="font-size:12px;margin-bottom:.4rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("") : `<div class="empty">Wi-Fi’de henüz başka MouseCross yok. Diğer PC’de 0.4.31 açık olsun.</div>`;
+    found.innerHTML = list.length ? `<div class="muted" style="font-size:12px;margin-bottom:.4rem">Wi-Fi’de görünen</div>` + list.map(f=>`<div class="found"><div><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(maskText(f.addr))}${f.same_secret?" · aynı anahtar":""}</div></div><button class="btn sm primary" onclick="act('join-lan','${esc(f.name)}')">Bağlan</button></div>`).join("") : `<div class="empty">Wi-Fi’de henüz başka MouseCross yok. Diğer PC’de 0.4.32 açık olsun.</div>`;
     paintLivePin(snap);
     fillSetupFound(list);
   }

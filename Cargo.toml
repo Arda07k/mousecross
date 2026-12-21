@@ -1,6 +1,6 @@
 [package]
 name = "mousecross"
-version = "0.4.31"
+version = "0.4.32"
 edition = "2021"
 description = "Low-latency mouse & keyboard sharing between Windows machines"
 license = "MIT"
